@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>AI Drive</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --bg2: #1a1d27;
+  --bg3: #22263a;
+  --border: #2e3247;
+  --accent: #4a9eff;
+  --accent2: #6ab0ff;
+  --text: #e8eaf0;
+  --muted: #8b90a7;
+  --success: #2ecc71;
+  --danger: #e74c3c;
+  --danger2: #c0392b;
+  --warn: #f97316;
+  --r: 10px;
+  --sh: 0 4px 20px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ====== Header ====== */
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100}
+.hamburger{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;font-size:1.2rem;flex-shrink:0;transition:background .15s}
+.hamburger:hover{background:var(--bg3)}
+.logo{font-size:1.15rem;font-weight:700;color:var(--accent);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.search-wrap{flex:1;max-width:420px;position:relative}
+.search-wrap input{width:100%;padding:8px 14px 8px 34px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:.9rem;outline:none;transition:border-color .2s}
+.search-wrap input:focus{border-color:var(--accent)}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.85rem;pointer-events:none}
+
+/* ====== Side nav drawer ====== */
+.nav-drawer{position:fixed;left:0;top:0;bottom:0;width:240px;background:var(--bg2);border-right:1px solid var(--border);z-index:200;transform:translateX(-100%);transition:transform .25s;overflow-y:auto;display:flex;flex-direction:column}
+.nav-drawer.open{transform:translateX(0)}
+.nav-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:199}
+.nav-overlay.show{display:block}
+.nav-header{padding:14px 16px;font-weight:700;color:var(--accent);font-size:1rem;border-bottom:1px solid var(--border)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;font-size:.9rem;transition:background .12s;color:var(--text)}
+.nav-item:hover{background:var(--bg3)}
+.nav-item.active{background:rgba(74,158,255,.12);color:var(--accent)}
+.nav-item .nav-icon{width:22px;text-align:center;flex-shrink:0}
+
+/* ====== Tab bar ====== */
+.tab-bar{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:none;padding:0 8px;gap:2px;min-height:42px}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab{display:flex;align-items:center;gap:6px;padding:8px 14px;cursor:pointer;font-size:.85rem;border-bottom:2px solid transparent;white-space:nowrap;color:var(--muted);transition:color .15s,border-color .15s;user-select:none;position:relative}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab .tab-more{width:20px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:.8rem;color:var(--muted);flex-shrink:0}
+.tab .tab-more:hover{background:var(--bg3);color:var(--text)}
+.tab.tab-dragging{opacity:.4;border:1px dashed var(--accent)}
+.tab-add{display:flex;align-items:center;justify-content:center;padding:8px 10px;cursor:pointer;color:var(--muted);font-size:1.1rem;font-weight:700;flex-shrink:0}
+.tab-add:hover{color:var(--accent)}
+
+/* ====== Toolbar ====== */
+.toolbar{padding:8px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--bg2)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:var(--r);border:none;cursor:pointer;font-size:.83rem;font-weight:500;transition:all .15s;touch-action:manipulation;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
+.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border)}.btn-secondary:hover{background:var(--border)}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{background:var(--danger2)}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{background:#27ae60}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-paste{background:var(--bg3);color:var(--success);border:1px solid var(--success)}.btn-paste:hover{background:rgba(46,204,113,.12)}
+.batch-actions{display:none;align-items:center;gap:8px;flex-wrap:wrap}
+.batch-actions.show{display:flex}
+.sel-count{font-size:.83rem;color:var(--muted)}
+
+/* ====== Breadcrumb ====== */
+.breadcrumb{padding:8px 16px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:.83rem}
+.bc-item{color:var(--accent);cursor:pointer;padding:2px 4px;border-radius:4px}.bc-item:hover{background:var(--bg3)}
+.bc-sep{color:var(--muted);margin:0 2px}
+.bc-cur{color:var(--text)}
+.storage-info{padding:2px 16px 4px;font-size:.73rem;color:var(--muted)}
+
+/* ====== Home screen ====== */
+.home-screen{padding:24px 16px;display:none}
+.home-screen.show{display:block}
+.home-title{font-size:1.1rem;font-weight:700;color:var(--muted);margin-bottom:16px}
+.home-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.home-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px 16px;cursor:pointer;transition:border-color .15s,background .15s,opacity .15s;display:flex;flex-direction:column;gap:8px;user-select:none}
+.home-card.card-dragging{opacity:.4;border:1px dashed var(--accent)}
+.home-card.card-drag-over{border-color:var(--accent2);background:rgba(74,158,255,.12)}
+.nav-item.nav-dragging{opacity:.4;border-left:2px dashed var(--accent)}
+.nav-item.nav-drag-over{background:rgba(74,158,255,.12);border-left:2px solid var(--accent)}
+.home-card:hover{border-color:var(--accent);background:rgba(74,158,255,.06)}
+.home-card .hc-icon{font-size:2rem}
+.home-card .hc-name{font-size:.95rem;font-weight:600}
+.home-card .hc-desc{font-size:.75rem;color:var(--muted)}
+.home-card.add-card{border-style:dashed;align-items:center;justify-content:center;font-size:1.8rem;color:var(--muted);text-align:center}
+.home-card.add-card:hover{color:var(--accent)}
+.home-card.trash-card{border-color:rgba(231,76,60,.3)}
+.home-card.trash-card:hover{border-color:var(--danger);background:rgba(231,76,60,.06)}
+.hc-more{position:absolute;top:8px;right:8px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:1rem;color:var(--muted);cursor:pointer;z-index:1}
+.hc-more:hover{background:var(--bg3);color:var(--text)}
+
+/* ====== File list ====== */
+.content{padding:6px 16px 80px;display:none}
+.content.show{display:block}
+.file-list{display:flex;flex-direction:column;gap:4px}
+.file-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;user-select:none;transition:background .12s,border-color .12s;position:relative;outline:none}
+.file-item:hover,.file-item:focus{background:var(--bg3)}
+.file-item.selected{background:rgba(74,158,255,.12);border-color:rgba(74,158,255,.4)}
+.file-item.selected .chk{background:var(--accent);border-color:var(--accent);opacity:1}
+.file-item.selected .chk::after{display:block}
+.file-item.focused{border-color:var(--accent);box-shadow:0 0 0 2px rgba(74,158,255,.2)}
+.chk{width:20px;height:20px;min-width:20px;border-radius:50%;border:2px solid var(--border);background:var(--bg3);opacity:0;transition:all .15s;position:relative;flex-shrink:0}
+.chk::after{content:'';display:none;position:absolute;top:3px;left:6px;width:5px;height:9px;border:2px solid #fff;border-top:none;border-left:none;transform:rotate(45deg)}
+.select-mode .chk{opacity:1}
+.fi-icon{font-size:1.35rem;width:30px;text-align:center;flex-shrink:0;line-height:1}
+.fi-info{flex:1;min-width:0}
+.fi-name{font-size:.88rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-meta{font-size:.72rem;color:var(--muted);margin-top:2px}
+.more-btn{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--muted);background:transparent;border:none;cursor:pointer;font-size:1.05rem;flex-shrink:0;transition:background .15s}
+.more-btn:hover{background:var(--bg3);color:var(--text)}
+
+/* ====== Loading / Empty ====== */
+.loading{text-align:center;padding:40px}
+.spinner{display:inline-block;width:26px;height:26px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-state .ei{font-size:2.8rem;margin-bottom:14px;display:block}
+
+/* ====== Drop overlay ====== */
+.drop-overlay{display:none;position:fixed;inset:0;background:rgba(74,158,255,.1);border:3px dashed var(--accent);z-index:190;align-items:center;justify-content:center;font-size:1.2rem;color:var(--accent);font-weight:600;gap:12px;pointer-events:none}
+.drop-overlay.show{display:flex}
+
+/* ====== Context menu ====== */
+.ctx-menu{display:none;position:fixed;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:6px 0;min-width:210px;z-index:300;box-shadow:var(--sh);animation:fadeIn .1s}
+.ctx-menu.show{display:block}
+.ctx-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;font-size:.86rem;transition:background .1s;color:var(--text)}
+.ctx-item:hover,.ctx-item.kfocus{background:var(--bg3)}
+.ctx-item.danger{color:var(--danger)}
+.ctx-item.success{color:var(--success)}
+.ctx-item .mi{width:22px;text-align:center;font-size:.95rem;flex-shrink:0}
+.ctx-sep{border:none;border-top:1px solid var(--border);margin:4px 0}
+
+/* ====== Modals ====== */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:400;align-items:center;justify-content:center;padding:20px}
+.overlay.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:24px;width:100%;max-width:440px;box-shadow:var(--sh);animation:slideUp .2s}
+.modal h3{font-size:1rem;margin-bottom:16px}
+.modal input{width:100%;padding:9px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.93rem;outline:none;margin-bottom:8px}
+.modal input:focus{border-color:var(--accent)}
+.ext-hint{font-size:.76rem;color:var(--muted);margin-bottom:14px;min-height:1em}
+.modal-acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.confirm-overlay .modal{max-width:360px}
+.confirm-overlay p{font-size:.88rem;color:var(--muted);margin-bottom:18px;line-height:1.6;white-space:pre-wrap}
+
+/* ====== Paste modal ====== */
+.clip-list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;margin-bottom:14px}
+.clip-item{display:flex;align-items:center;gap:10px;padding:7px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .1s}
+.clip-item.sel{background:rgba(74,158,255,.1);border-color:var(--accent)}
+.ci-icon{font-size:1.15rem;flex-shrink:0}
+.ci-info{flex:1;min-width:0}
+.ci-name{font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-type{font-size:.7rem;color:var(--muted)}
+.ci-type.cut{color:var(--warn)}
+.ci-rm{background:none;border:none;cursor:pointer;color:var(--muted);font-size:.95rem;padding:2px 4px;border-radius:4px;flex-shrink:0}
+.ci-rm:hover{color:var(--danger)}
+.clip-sel-all{font-size:.8rem;color:var(--accent);cursor:pointer;margin-bottom:8px;display:inline-block}
+.clip-sel-all:hover{text-decoration:underline}
+
+/* ====== Toast ====== */
+.toast-wrap{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none;width:90%;max-width:350px}
+.toast{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:11px 15px;font-size:.86rem;display:flex;align-items:center;gap:9px;animation:slideUp .25s,fadeOut .4s 2.6s forwards;box-shadow:var(--sh)}
+.toast.success{border-left:3px solid var(--success)}
+.toast.error{border-left:3px solid var(--danger)}
+.toast.info{border-left:3px solid var(--accent)}
+
+/* ====== Upload progress ====== */
+.uprog{display:none;position:fixed;bottom:68px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:13px 17px;width:90%;max-width:330px;z-index:500;box-shadow:var(--sh)}
+.uprog.show{display:block}
+.uprog-title{font-size:.83rem;margin-bottom:7px;color:var(--muted)}
+.pb-wrap{background:var(--bg3);border-radius:4px;overflow:hidden;height:5px}
+.pb{height:100%;background:var(--accent);transition:width .2s;border-radius:4px}
+.pb-lbl{font-size:.76rem;color:var(--muted);margin-top:5px}
+
+/* ====== Search result header ====== */
+.sr-hdr{padding:6px 16px 2px;font-size:.78rem;color:var(--muted);font-weight:600}
+
+@keyframes fadeIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+</style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<header>
+  <div class="hamburger" id="hamburger" onclick="toggleNav()" title="メニュー">≡</div>
+  <div class="logo">☁️ AI Drive</div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="全タブから検索... (Ctrl+F)" oninput="onSearch()">
+  </div>
+</header>
+
+<!-- ===== Side nav drawer ===== -->
+<div class="nav-overlay" id="navOverlay" onclick="closeNav()"></div>
+<div class="nav-drawer" id="navDrawer">
+  <div class="nav-header">☁️ AI Drive</div>
+  <div id="navItems"></div>
+</div>
+
+<!-- ===== Tab bar ===== -->
+<div class="tab-bar" id="tabBar">
+  <!-- tabs injected by JS -->
+</div>
+
+<!-- ===== Toolbar ===== -->
+<div class="toolbar" id="toolbar">
+  <button class="btn btn-primary"   id="newFolderBtn" onclick="showNewFolderModal()">📁+ 新しいフォルダ</button>
+  <button class="btn btn-secondary" id="uploadBtn" onclick="triggerUpload()">⬆️ アップロード</button>
+  <input type="file" id="fileInput" multiple style="display:none" onchange="handleFileUpload(this.files)">
+  <button class="btn btn-paste"     id="pasteBtn" onclick="showPasteModal()" style="display:none">📋 ペースト <span id="pasteBadge"></span></button>
+  <button class="btn btn-ghost"     id="clearRootBtn" onclick="clearRootFolder()" style="display:none">🗑️ このタブを空にする</button>
+  <button class="btn btn-danger"    id="emptyTrashBtn" onclick="emptyTrash()" style="display:none">🗑️ ゴミ箱を空にする</button>
+  <div class="batch-actions" id="batchActions">
+    <span class="sel-count" id="selCount"></span>
+    <button class="btn btn-secondary" onclick="selectAll()">☑️ 全て選択</button>
+    <button class="btn btn-secondary" id="batchCopyBtn" onclick="batchCopy()">📋 コピー</button>
+    <button class="btn btn-secondary" id="batchCutBtn"  onclick="batchCut()">✂️ 切り取り</button>
+    <button class="btn btn-success"   id="batchRestoreBtn" onclick="batchRestore()" style="display:none">♻️ 復元</button>
+    <button class="btn btn-danger"    id="batchDelBtn"  onclick="deleteBatch()">🗑️ 削除</button>
+    <button class="btn btn-ghost"     onclick="exitSelect()">✕ 解除</button>
+  </div>
+</div>
+
+<!-- ===== Breadcrumb ===== -->
+<div class="breadcrumb" id="breadcrumb"></div>
+<div class="storage-info" id="storageInfo"></div>
+
+<!-- ===== Home screen ===== -->
+<div class="home-screen" id="homeScreen">
+  <div class="home-title">タブを選択</div>
+  <div class="home-cards" id="homeCards"></div>
+</div>
+
+<!-- ===== Content area ===== -->
+<div class="content" id="contentArea">
+  <div id="srHdr" class="sr-hdr" style="display:none"></div>
+  <div class="loading" id="loadingEl"><div class="spinner"></div></div>
+  <div class="file-list" id="fileList" style="display:none"></div>
+  <div class="empty-state" id="emptyState" style="display:none">
+    <span class="ei">☁️</span>
+    <p>ファイルをドラッグ&amp;ドロップ<br>またはアップロードボタンで追加</p>
+  </div>
+</div>
+
+<!-- Drop overlay -->
+<div class="drop-overlay" id="dropOverlay">☁️ ここにドロップ</div>
+
+<!-- Context menu -->
+<div class="ctx-menu" id="ctxMenu"></div>
+
+<!-- Modal: New folder / Rename -->
+<div class="overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <input type="text" id="modalInput" autocomplete="off" spellcheck="false">
+    <div class="ext-hint" id="extHint"></div>
+    <div class="modal-acts">
+      <button class="btn btn-ghost"   onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="confirmModal()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Paste -->
+<div class="overlay" id="pasteOverlay">
+  <div class="modal">
+    <h3>📋 クリップボード — ペースト先: <span id="pasteDest" style="color:var(--accent);font-weight:600"></span></h3>
+    <span class="clip-sel-all" onclick="clipSelAll()">すべて選択 / 解除</span>
+    <div class="clip-list" id="clipList"></div>
+    <div class="modal-acts">
+      <button class="btn btn-ghost"   onclick="closePasteModal()">キャンセル</button>
+      <button class="btn btn-danger"  onclick="clearClipboard()">🗑️ リストを空にする</button>
+      <button class="btn btn-primary" onclick="executePaste()">📋 ペースト実行</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm dialog -->
+<div class="overlay confirm-overlay" id="confirmOverlay">
+  <div class="modal">
+    <h3 id="confirmTitle"></h3>
+    <p id="confirmMsg"></p>
+    <div class="modal-acts">
+      <button class="btn btn-ghost"  onclick="closeConfirm()">キャンセル</button>
+      <button class="btn btn-danger" id="confirmOk">削除</button>
+    </div>
+  </div>
+</div>
+
+<!-- Upload progress -->
+<div class="uprog" id="uprog">
+  <div class="uprog-title" id="uprogTitle">⬆️ アップロード中...</div>
+  <div class="pb-wrap"><div class="pb" id="pb"></div></div>
+  <div class="pb-lbl" id="pbLbl"></div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// =====================================================
+// IndexedDB
+// =====================================================
+const DB_NAME = 'AIDriveDB2';
+const DB_VER  = 2;          // v2: sessionストア追加
+const S_META  = 'meta';
+const S_FILES = 'files';
+const S_TABS  = 'tabs';
+const S_SESS  = 'session';  // 直前の状態保存
+let db = null;
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, DB_VER);
+    r.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(S_META)) {
+        const ms = d.createObjectStore(S_META, { keyPath: 'fullPath' });
+        ms.createIndex('parentPath', 'path', { unique: false });
+      }
+      if (!d.objectStoreNames.contains(S_FILES))
+        d.createObjectStore(S_FILES, { keyPath: 'fullPath' });
+      if (!d.objectStoreNames.contains(S_TABS))
+        d.createObjectStore(S_TABS,  { keyPath: 'id' });
+      if (!d.objectStoreNames.contains(S_SESS))
+        d.createObjectStore(S_SESS,  { keyPath: 'key' });
+    };
+    r.onsuccess = e => { db = e.target.result; res(db); };
+    r.onerror   = e => rej(e.target.error);
+  });
+}
+const txn      = (s, m='readonly') => db.transaction(s, m);
+const idbGet   = (s,k)   => new Promise((r,j)=>{ const q=txn([s]).objectStore(s).get(k);           q.onsuccess=()=>r(q.result); q.onerror=e=>j(e.target.error); });
+const idbPut   = (s,v)   => new Promise((r,j)=>{ const q=txn([s],'readwrite').objectStore(s).put(v); q.onsuccess=()=>r(q.result); q.onerror=e=>j(e.target.error); });
+const idbDel   = (s,k)   => new Promise((r,j)=>{ const q=txn([s],'readwrite').objectStore(s).delete(k); q.onsuccess=()=>r(); q.onerror=e=>j(e.target.error); });
+const idbAll   = (s)     => new Promise((r,j)=>{ const q=txn([s]).objectStore(s).getAll();          q.onsuccess=()=>r(q.result); q.onerror=e=>j(e.target.error); });
+const idbByIdx = (s,i,v) => new Promise((r,j)=>{ const q=txn([s]).objectStore(s).index(i).getAll(v); q.onsuccess=()=>r(q.result); q.onerror=e=>j(e.target.error); });
+
+// =====================================================
+// Tab management
+// =====================================================
+// Built-in tab IDs
+const TAB_MYDRIVE = '__mydrive__';
+const TAB_TRASH   = '__trash__';
+
+let tabs        = [];   // [{id, name, icon, builtIn}]
+let activeTabId = TAB_MYDRIVE;
+
+// rootPrefix for a tab: meta paths are stored as "<tabId>/..." 
+function tabRoot(id) { return id; }
+
+async function loadTabs() {
+  const saved = await idbAll(S_TABS);
+  const userTabs = saved.sort((a,b) => (a.order||0)-(b.order||0));
+  tabs = [
+    { id: TAB_MYDRIVE, name: 'マイドライブ', icon: '🗂️', builtIn: true },
+    { id: TAB_TRASH,   name: 'ゴミ箱',       icon: '🗑️', builtIn: true },
+    ...userTabs.map(t => ({ id: t.id, name: t.name, icon: '📂', builtIn: false }))
+  ];
+}
+
+async function saveUserTab(tab) {
+  const all = await idbAll(S_TABS);
+  await idbPut(S_TABS, { id: tab.id, name: tab.name, order: all.length });
+}
+
+async function deleteUserTab(id) {
+  await idbDel(S_TABS, id);
+  // remove all meta/files under this tab
+  const allMeta = await idbAll(S_META);
+  for (const m of allMeta) {
+    if (m.path === id || m.path.startsWith(id+'/') || m.fullPath === id || m.fullPath.startsWith(id+'/')) {
+      await idbDel(S_META, m.fullPath);
+      if (m.type==='file') await idbDel(S_FILES, m.fullPath);
+    }
+  }
+  tabs = tabs.filter(t => t.id !== id);
+  if (activeTabId === id) activeTabId = TAB_MYDRIVE;
+  renderTabs();
+  openTab(activeTabId);
+}
+
+async function renameUserTab(id, newName) {
+  const t = tabs.find(t=>t.id===id);
+  if (!t) return;
+  t.name = newName;
+  const saved = await idbGet(S_TABS, id);
+  if (saved) { saved.name = newName; await idbPut(S_TABS, saved); }
+  renderTabs(); renderNav(); renderHomeCards();
+  // アクティブタブのタブ名が変わったらブレッドクラムを更新
+  if(id===activeTabId) renderBreadcrumb();
+}
+
+// =====================================================
+// UI: Tab bar + Nav drawer
+// =====================================================
+function renderTabs() {
+  const bar = document.getElementById('tabBar');
+  // ビルトインタブはそのまま、ユーザータブはドラッグ可能
+  bar.innerHTML = tabs.map(t => {
+    const draggable = !t.builtIn ? 'draggable="true"' : '';
+    return `<div class="tab${t.id===activeTabId?' active':''}" ${draggable} onclick="openTab('${escA(t.id)}')" data-tabid="${escA(t.id)}">
+      ${t.icon} ${esc(t.name)}
+    </div>`;
+  }).join('') + `<div class="tab-add" title="新しいタブ (Ctrl+T)" onclick="showAddTabModal()">＋</div>`;
+  // ユーザータブにドラッグイベントを付与
+  bar.querySelectorAll('.tab[draggable="true"]').forEach(el => {
+    el.addEventListener('dragstart', onTabDragStart);
+    el.addEventListener('dragover',  onTabDragOver);
+    el.addEventListener('drop',      onTabDrop);
+    el.addEventListener('dragend',   onTabDragEnd);
+    // タッチ長押しスワイプ
+    let tabLpt=null, tabDragEl=null;
+    el.addEventListener('touchstart', e => {
+      tabLpt = setTimeout(()=>{
+        tabLpt=null;
+        el.classList.add('tab-dragging');
+        tabDragEl=el;
+        if(navigator.vibrate)navigator.vibrate(40);
+      }, 600);
+    }, {passive:true});
+    el.addEventListener('touchmove', e => {
+      if(!tabDragEl)return;
+      e.preventDefault();
+      const touch=e.touches[0];
+      const els=Array.from(bar.querySelectorAll('.tab[draggable="true"]'));
+      for(const t2 of els){
+        const r=t2.getBoundingClientRect();
+        if(touch.clientX>=r.left&&touch.clientX<=r.right&&t2!==tabDragEl){
+          const dragId=tabDragEl.dataset.tabid;
+          const targetId=t2.dataset.tabid;
+          swapUserTabs(dragId,targetId);
+          break;
+        }
+      }
+    }, {passive:false});
+    el.addEventListener('touchend', () => {
+      if(tabLpt){clearTimeout(tabLpt);tabLpt=null;}
+      if(tabDragEl){tabDragEl.classList.remove('tab-dragging');tabDragEl=null;}
+    });
+    el.addEventListener('touchcancel', () => {
+      if(tabLpt){clearTimeout(tabLpt);tabLpt=null;}
+      if(tabDragEl){tabDragEl.classList.remove('tab-dragging');tabDragEl=null;}
+    });
+  });
+}
+
+// ===== タブドラッグ並び替え =====
+let tabDragSrcId = null;
+function onTabDragStart(e){
+  tabDragSrcId = e.currentTarget.dataset.tabid;
+  e.currentTarget.classList.add('tab-dragging');
+  e.dataTransfer.effectAllowed='move';
+}
+function onTabDragOver(e){
+  e.preventDefault(); e.dataTransfer.dropEffect='move';
+}
+function onTabDrop(e){
+  e.preventDefault();
+  const targetId = e.currentTarget.dataset.tabid;
+  if(tabDragSrcId && tabDragSrcId !== targetId) swapUserTabs(tabDragSrcId, targetId);
+}
+function onTabDragEnd(e){
+  e.currentTarget.classList.remove('tab-dragging');
+  tabDragSrcId=null;
+}
+async function swapUserTabs(idA, idB){
+  // ビルトインタブは動かさない
+  const iA=tabs.findIndex(t=>t.id===idA), iB=tabs.findIndex(t=>t.id===idB);
+  if(iA<0||iB<0)return;
+  if(tabs[iA].builtIn||tabs[iB].builtIn)return;
+  [tabs[iA],tabs[iB]]=[tabs[iB],tabs[iA]];
+  // order を保存
+  const userTabs=tabs.filter(t=>!t.builtIn);
+  for(let i=0;i<userTabs.length;i++){
+    const s=await idbGet(S_TABS,userTabs[i].id);
+    if(s){s.order=i;await idbPut(S_TABS,s);}
+  }
+  renderTabs(); renderNav(); renderHomeCards();
+}
+
+function renderNav() {
+  const el = document.getElementById('navItems');
+  el.innerHTML =
+    `<div class="nav-item${activeTabId===''?' active':''}" onclick="showHome();closeNav()">
+       <span class="nav-icon">🏠</span>ホーム
+     </div>` +
+    tabs.map(t => {
+      if(t.builtIn){
+        return `<div class="nav-item${t.id===activeTabId?' active':''}" onclick="openTab('${escA(t.id)}');closeNav()">
+          <span class="nav-icon">${t.icon}</span>${esc(t.name)}
+        </div>`;
+      }
+      // ユーザータブ: 名前変更・削除ボタン付き＋ドラッグ可
+      return `<div class="nav-item nav-user-item${t.id===activeTabId?' active':''}" draggable="true" data-tabid="${escA(t.id)}" style="justify-content:space-between;padding-right:6px">
+        <span onclick="openTab('${escA(t.id)}');closeNav()" style="flex:1;display:flex;align-items:center;gap:10px;cursor:pointer">
+          <span class="nav-icon">${t.icon}</span>${esc(t.name)}
+        </span>
+        <span style="display:flex;gap:2px">
+          <span title="名前変更" onclick="showTabRenameFromNav('${escA(t.id)}')" style="padding:3px 5px;border-radius:5px;cursor:pointer;color:var(--muted);font-size:.85rem" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background=''">✏️</span>
+          <span title="削除" onclick="confirmDeleteTabFromNav('${escA(t.id)}')" style="padding:3px 5px;border-radius:5px;cursor:pointer;color:var(--danger);font-size:.85rem" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background=''">🗑️</span>
+        </span>
+      </div>`;
+    }).join('');
+
+  // ≡メニュー内ユーザータブにドラッグ並び替えを付与
+  let navDragSrcId = null;
+  el.querySelectorAll('.nav-user-item').forEach(item => {
+    item.addEventListener('dragstart', e => {
+      navDragSrcId = item.dataset.tabid;
+      item.classList.add('nav-dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.stopPropagation();
+    });
+    item.addEventListener('dragover', e => {
+      e.preventDefault(); e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+      item.classList.add('nav-drag-over');
+    });
+    item.addEventListener('dragleave', () => item.classList.remove('nav-drag-over'));
+    item.addEventListener('drop', e => {
+      e.preventDefault(); e.stopPropagation();
+      item.classList.remove('nav-drag-over');
+      const targetId = item.dataset.tabid;
+      if(navDragSrcId && navDragSrcId !== targetId) swapUserTabs(navDragSrcId, targetId);
+    });
+    item.addEventListener('dragend', () => {
+      item.classList.remove('nav-dragging');
+      navDragSrcId = null;
+    });
+    // タッチ長押しスワイプ（スマホ対応）
+    let navLpt = null, navDragEl = null;
+    item.addEventListener('touchstart', e => {
+      navLpt = setTimeout(() => {
+        navLpt = null;
+        navDragEl = item;
+        navDragSrcId = item.dataset.tabid;
+        item.classList.add('nav-dragging');
+        if(navigator.vibrate) navigator.vibrate(40);
+      }, 600);
+    }, {passive:true});
+    item.addEventListener('touchmove', e => {
+      if(!navDragEl) { if(navLpt){clearTimeout(navLpt);navLpt=null;} return; }
+      e.preventDefault();
+      const touch = e.touches[0];
+      el.querySelectorAll('.nav-user-item').forEach(ni => {
+        const r = ni.getBoundingClientRect();
+        if(touch.clientY>=r.top && touch.clientY<=r.bottom && ni !== navDragEl){
+          swapUserTabs(navDragSrcId, ni.dataset.tabid);
+          navDragSrcId = ni.dataset.tabid;
+        }
+      });
+    }, {passive:false});
+    item.addEventListener('touchend', () => {
+      if(navLpt){clearTimeout(navLpt);navLpt=null;}
+      if(navDragEl){navDragEl.classList.remove('nav-dragging');navDragEl=null;navDragSrcId=null;}
+    });
+    item.addEventListener('touchcancel', () => {
+      if(navLpt){clearTimeout(navLpt);navLpt=null;}
+      if(navDragEl){navDragEl.classList.remove('nav-dragging');navDragEl=null;navDragSrcId=null;}
+    });
+  });
+}
+
+function showTabRenameFromNav(id){
+  closeNav();
+  const t=tabs.find(t=>t.id===id); if(!t)return;
+  modalAction='renameTab'; currentCtxTabId=id;
+  document.getElementById('modalTitle').textContent='✏️ タブ名を変更';
+  document.getElementById('modalInput').value=t.name;
+  document.getElementById('extHint').textContent='';
+  document.getElementById('modalOverlay').classList.add('show');
+  setTimeout(()=>{const i=document.getElementById('modalInput');i.focus();i.select();},80);
+}
+function confirmDeleteTabFromNav(id){
+  closeNav();
+  const t=tabs.find(t=>t.id===id); if(!t)return;
+  showConfirm('タブを削除',`「${t.name}」タブとその中のファイルをすべて削除しますか？`,async()=>{
+    await deleteUserTab(id);
+    showToast(`「${t.name}」を削除しました`,'info');
+  });
+}
+
+function toggleNav() {
+  document.getElementById('navDrawer').classList.toggle('open');
+  document.getElementById('navOverlay').classList.toggle('show');
+}
+function closeNav() {
+  document.getElementById('navDrawer').classList.remove('open');
+  document.getElementById('navOverlay').classList.remove('show');
+}
+
+// =====================================================
+// Tab operations
+// =====================================================
+function showHome() {
+  activeTabId = '';
+  currentPath = '';
+  isSearchMode = false;
+  document.getElementById('searchInput').value = '';
+  document.getElementById('srHdr').style.display = 'none';
+  document.getElementById('homeScreen').classList.add('show');
+  document.getElementById('contentArea').classList.remove('show');
+  document.getElementById('toolbar').style.display = 'none';
+  document.getElementById('breadcrumb').innerHTML = '';
+  document.getElementById('storageInfo').textContent = '';
+  renderTabs(); renderNav();
+  renderHomeCards();
+  saveSession();
+}
+
+function renderHomeCards() {
+  const el = document.getElementById('homeCards');
+  // ビルトインタブ（マイドライブ・ゴミ箱）を大きく、ユーザータブ＋追加ボタン
+  const builtIn = tabs.filter(t => t.builtIn);
+  const userTabs = tabs.filter(t => !t.builtIn);
+  el.innerHTML =
+    builtIn.map(t => `
+      <div class="home-card${t.id===TAB_TRASH?' trash-card':''}" onclick="openTab('${escA(t.id)}')">
+        <div class="hc-icon">${t.icon}</div>
+        <div class="hc-name">${esc(t.name)}</div>
+        <div class="hc-desc">${t.id===TAB_TRASH?'削除されたファイル':'ファイルとフォルダ'}</div>
+      </div>`).join('') +
+    userTabs.map(t => `
+      <div class="home-card user-tab-card" draggable="true" style="position:relative" data-tabid="${escA(t.id)}" onclick="openTab('${escA(t.id)}')">
+        <div class="hc-icon">${t.icon}</div>
+        <div class="hc-name">${esc(t.name)}</div>
+        <div class="hc-desc">カスタムタブ</div>
+        <span class="hc-more" onclick="event.stopPropagation();tabMoreMenu(event,'${escA(t.id)}')">⋮</span>
+      </div>`).join('') +
+    `<div class="home-card add-card" onclick="showAddTabModal()" title="新しいタブ (Ctrl+T)">＋<div style="font-size:.75rem;margin-top:4px">新しいタブ</div></div>`;
+
+  // ホームカードのユーザータブにドラッグ並び替えを付与
+  let hcDragSrcId = null;
+  el.querySelectorAll('.user-tab-card').forEach(card => {
+    card.addEventListener('dragstart', e => {
+      hcDragSrcId = card.dataset.tabid;
+      card.classList.add('card-dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.stopPropagation();
+    });
+    card.addEventListener('dragover', e => {
+      e.preventDefault(); e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+      card.classList.add('card-drag-over');
+    });
+    card.addEventListener('dragleave', e => { card.classList.remove('card-drag-over'); });
+    card.addEventListener('drop', e => {
+      e.preventDefault(); e.stopPropagation();
+      card.classList.remove('card-drag-over');
+      const targetId = card.dataset.tabid;
+      if(hcDragSrcId && hcDragSrcId !== targetId) swapUserTabs(hcDragSrcId, targetId);
+    });
+    card.addEventListener('dragend', e => {
+      card.classList.remove('card-dragging');
+      hcDragSrcId = null;
+    });
+    // タッチ長押しスワイプ（スマホ対応）
+    let hcLpt = null, hcDragCard = null;
+    card.addEventListener('touchstart', e => {
+      hcLpt = setTimeout(() => {
+        hcLpt = null;
+        hcDragCard = card;
+        hcDragSrcId = card.dataset.tabid;
+        card.classList.add('card-dragging');
+        if(navigator.vibrate) navigator.vibrate(40);
+      }, 600);
+    }, {passive:true});
+    card.addEventListener('touchmove', e => {
+      if(!hcDragCard) { if(hcLpt){clearTimeout(hcLpt);hcLpt=null;} return; }
+      e.preventDefault();
+      const touch = e.touches[0];
+      el.querySelectorAll('.user-tab-card').forEach(c => {
+        const r = c.getBoundingClientRect();
+        if(touch.clientX>=r.left && touch.clientX<=r.right && touch.clientY>=r.top && touch.clientY<=r.bottom && c !== hcDragCard){
+          swapUserTabs(hcDragSrcId, c.dataset.tabid);
+          hcDragSrcId = c.dataset.tabid; // 新位置のIDに更新
+        }
+      });
+    }, {passive:false});
+    card.addEventListener('touchend', () => {
+      if(hcLpt){clearTimeout(hcLpt);hcLpt=null;}
+      if(hcDragCard){hcDragCard.classList.remove('card-dragging');hcDragCard=null;hcDragSrcId=null;}
+    });
+    card.addEventListener('touchcancel', () => {
+      if(hcLpt){clearTimeout(hcLpt);hcLpt=null;}
+      if(hcDragCard){hcDragCard.classList.remove('card-dragging');hcDragCard=null;hcDragSrcId=null;}
+    });
+  });
+}
+
+function openTab(id) {
+  activeTabId = id;
+  currentPath = tabRoot(id);
+  isSearchMode = false;
+  document.getElementById('searchInput').value = '';
+  document.getElementById('srHdr').style.display = 'none';
+  focusedIndex = -1;
+  exitSelect();
+  document.getElementById('homeScreen').classList.remove('show');
+  document.getElementById('contentArea').classList.add('show');
+  document.getElementById('toolbar').style.display = '';
+  renderTabs(); renderNav();
+  saveSession();
+  loadFiles();
+}
+
+// "+" → add tab modal
+let addTabMode = false;
+function showAddTabModal() {
+  addTabMode = true;
+  modalAction = 'addTab';
+  document.getElementById('modalTitle').textContent = '📂 新しいタブ名';
+  document.getElementById('modalInput').value = '';
+  document.getElementById('extHint').textContent = '';
+  document.getElementById('modalOverlay').classList.add('show');
+  setTimeout(()=>document.getElementById('modalInput').focus(), 80);
+}
+
+function tabMoreMenu(e, tabId) {
+  e.stopPropagation();
+  currentCtxTabId = tabId;
+  const menu = document.getElementById('ctxMenu');
+  menu.innerHTML =
+    `<div class="ctx-item" onclick="showTabRename('${escA(tabId)}')"><span class="mi">✏️</span>名前を変更</div>` +
+    `<hr class="ctx-sep">` +
+    `<div class="ctx-item danger" onclick="confirmDeleteTab('${escA(tabId)}')"><span class="mi">🗑️</span>タブを削除</div>`;
+  menu.classList.add('show');
+  // マウスカーソル位置に表示
+  const x = e.clientX || (e.target.getBoundingClientRect().left);
+  const y = e.clientY || (e.target.getBoundingClientRect().bottom);
+  setTimeout(()=>{
+    const mw=menu.offsetWidth||180, mh=menu.offsetHeight||100;
+    menu.style.left=Math.min(x,window.innerWidth-mw-8)+'px';
+    menu.style.top=Math.min(y,window.innerHeight-mh-8)+'px';
+  },0);
+  setTimeout(()=>document.addEventListener('click',closeCtxOuter,{once:true}),0);
+}
+
+let currentCtxTabId = null;
+function showTabRename(id) {
+  closeCtx();
+  const t = tabs.find(t=>t.id===id);
+  if (!t) return;
+  modalAction = 'renameTab';
+  currentCtxTabId = id;
+  document.getElementById('modalTitle').textContent = '✏️ タブ名を変更';
+  document.getElementById('modalInput').value = t.name;
+  document.getElementById('extHint').textContent = '';
+  document.getElementById('modalOverlay').classList.add('show');
+  setTimeout(()=>{ const i=document.getElementById('modalInput'); i.focus(); i.select(); },80);
+}
+
+function confirmDeleteTab(id) {
+  closeCtx();
+  const t = tabs.find(t=>t.id===id);
+  if (!t) return;
+  showConfirm('タブを削除',`「${t.name}」タブとその中のファイルをすべて削除しますか？`, async()=>{
+    await deleteUserTab(id);
+    showToast(`「${t.name}」を削除しました`,'info');
+  });
+}
+
+// =====================================================
+// Clipboard
+// =====================================================
+let clipboard  = [];
+let clipSel    = new Set();
+
+function clipUniqueName(name, type) {
+  // クリップボード内で同名が既にある場合、スペース+番号で区別
+  let base = name, ext = '';
+  if (type === 'file') {
+    const d = name.lastIndexOf('.');
+    if (d > 0) { base = name.slice(0, d); ext = name.slice(d); }
+  }
+  const existing = new Set(clipboard.map(c => c.name));
+  if (!existing.has(name)) return name;
+  for (let n = 2; n < 1000; n++) {
+    const candidate = base + ' (' + n + ')' + ext;
+    if (!existing.has(candidate)) return candidate;
+  }
+  return name + '_' + Date.now();
+}
+
+async function clipAddFile(item, op) {
+  const id = item.fullPath+'_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+  const fr  = await idbGet(S_FILES, item.fullPath);
+  const mt  = await idbGet(S_META,  item.fullPath);
+  // 同名はスペース+番号で区別（上書きしない）
+  const uniqueName = clipUniqueName(item.name, 'file');
+  clipboard.push({ id, name:uniqueName, type:'file', op,
+    data: fr?fr.data:null,
+    meta: mt||{fullPath:item.fullPath,name:item.name,type:'file',path:item.path,size:item.size} });
+}
+
+async function clipAddFolder(item, op) {
+  const id  = item.fullPath+'_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+  const all = await idbAll(S_META);
+  const rm  = await idbGet(S_META, item.fullPath);
+  const ch  = [];
+  for (const m of all) {
+    if (!m.fullPath.startsWith(item.fullPath+'/')) continue;
+    const child = { meta:m, data:null };
+    if (m.type==='file') { const r=await idbGet(S_FILES,m.fullPath); child.data=r?r.data:null; }
+    ch.push(child);
+  }
+  // 同名はスペース+番号で区別（上書きしない）
+  const uniqueName = clipUniqueName(item.name, 'folder');
+  clipboard.push({ id, name:uniqueName, type:'folder', op, data:null,
+    meta:rm||{fullPath:item.fullPath,name:item.name,type:'folder',path:item.path}, children:ch });
+}
+
+function updatePasteBtn() {
+  const btn = document.getElementById('pasteBtn');
+  const bdg = document.getElementById('pasteBadge');
+  if (clipboard.length && activeTabId && activeTabId !== TAB_TRASH) {
+    btn.style.display=''; bdg.textContent='('+clipboard.length+')';
+  } else { btn.style.display='none'; bdg.textContent=''; }
+}
+
+function clearClipboard() {
+  clipboard=[]; clipSel.clear(); updatePasteBtn();
+  renderFiles(filteredFiles); closePasteModal();
+  showToast('クリップボードを空にしました','info');
+}
+
+function clipSelAll() {
+  if (clipSel.size===clipboard.length) clipSel.clear();
+  else clipboard.forEach(c=>clipSel.add(c.id));
+  renderClipList();
+}
+
+// =====================================================
+// State
+// =====================================================
+let currentPath   = TAB_MYDRIVE;
+let allFiles      = [];
+let filteredFiles = [];
+let selItems      = new Set();
+let isSelect      = false;
+let lpt           = null;
+let ctxItem       = null;
+let modalAction   = null;
+let confirmCb     = null;
+let focusedIndex  = -1;
+let isSearchMode  = false;
+// undo/redo stacks (meta + file data snapshots)
+let undoStack = [];  // [{meta:[], files:[]}]
+let redoStack = [];
+
+// =====================================================
+// Undo/Redo helpers
+// =====================================================
+async function takeSnapshot() {
+  const meta  = await idbAll(S_META);
+  const files = await idbAll(S_FILES);
+  return { meta, files };
+}
+async function pushUndo() {
+  const snap = await takeSnapshot();
+  undoStack.push(snap);
+  if (undoStack.length > 30) undoStack.shift();
+  redoStack = [];
+}
+async function applySnapshot(snap) {
+  const curMeta  = await idbAll(S_META);
+  const curFiles = await idbAll(S_FILES);
+  for (const m of curMeta)  await idbDel(S_META,  m.fullPath);
+  for (const f of curFiles) await idbDel(S_FILES, f.fullPath);
+  for (const m of snap.meta)  await idbPut(S_META,  m);
+  for (const f of snap.files) await idbPut(S_FILES, f);
+  loadFiles();
+}
+
+// =====================================================
+// Utility
+// =====================================================
+function joinPath(a,b) { return a?a+'/'+b:b; }
+function isTrash(p) { return p===TAB_TRASH||p.startsWith(TAB_TRASH+'/'); }
+function esc(s)  { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escA(s) { return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;'); }
+function fmtSz(b) {
+  if(!b)return'';
+  if(b<1024)return b+' B';
+  if(b<1048576)return(b/1024).toFixed(1)+' KB';
+  if(b<1073741824)return(b/1048576).toFixed(1)+' MB';
+  return(b/1073741824).toFixed(2)+' GB';
+}
+function mime(n) {
+  const e=n.split('.').pop().toLowerCase();
+  const m={html:'text/html',css:'text/css',js:'application/javascript',json:'application/json',txt:'text/plain',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',mp4:'video/mp4',mp3:'audio/mpeg',wav:'audio/wav',zip:'application/zip',py:'text/x-python',md:'text/markdown',csv:'text/csv'};
+  return m[e]||'application/octet-stream';
+}
+function emoji(item) {
+  if(item.fullPath===TAB_TRASH||item.isTrash)return'🗑️';
+  if(item.type==='folder')return'📁';
+  const e=item.name.split('.').pop().toLowerCase();
+  if(['png','jpg','jpeg','gif','webp','svg','bmp'].includes(e))return'🖼️';
+  if(['mp4','webm','mkv','mov','avi'].includes(e))return'🎬';
+  if(['mp3','ogg','wav','flac'].includes(e))return'🎵';
+  if(e==='pdf')return'📄';
+  if(['zip','gz','tar','7z','rar'].includes(e))return'🗜️';
+  if(['js','ts','py','c','cpp','java','html','css','json','xml','sh'].includes(e))return'💻';
+  if(['txt','md','csv','log'].includes(e))return'📝';
+  if(['doc','docx'].includes(e))return'📘';
+  if(['xls','xlsx'].includes(e))return'📗';
+  if(['ppt','pptx'].includes(e))return'📙';
+  return'📄';
+}
+function showToast(msg,type='info') {
+  const icon=type==='success'?'✅':type==='error'?'❌':'ℹ️';
+  const t=document.createElement('div');
+  t.className='toast '+type;
+  t.innerHTML='<span>'+icon+'</span><span>'+esc(msg)+'</span>';
+  document.getElementById('toastWrap').appendChild(t);
+  setTimeout(()=>t.remove(),3000);
+}
+
+// =====================================================
+// DB helpers
+// =====================================================
+async function listChildren(parentPath) {
+  const items = await idbByIdx(S_META, 'parentPath', parentPath);
+  const allM  = await idbAll(S_META);
+  for (const it of items) {
+    if (it.type==='folder') {
+      let sz=0,cnt=0;
+      for (const m of allM) { if(m.type==='file'&&(m.path===it.fullPath||m.path.startsWith(it.fullPath+'/'))) {sz+=m.size||0;cnt++;} }
+      it.folderSize=sz; it.folderCount=cnt;
+    }
+  }
+  return items.sort((a,b)=>{
+    if(a.type!==b.type)return a.type==='folder'?-1:1;
+    return a.name.localeCompare(b.name,'ja');
+  });
+}
+
+async function delRecursive(item) {
+  if (item.type==='folder') {
+    const all=await idbAll(S_META);
+    for (const m of all) {
+      if (m.fullPath===item.fullPath||m.fullPath.startsWith(item.fullPath+'/')) {
+        await idbDel(S_META,m.fullPath);
+        if(m.type==='file')await idbDel(S_FILES,m.fullPath);
+      }
+    }
+  } else {
+    await idbDel(S_META,item.fullPath);
+    await idbDel(S_FILES,item.fullPath);
+  }
+}
+
+// 複数アイテムを一括削除（パスセットを受け取り、全メタ/ファイルを一度のgetAll後に処理）
+async function delBulk(itemList) {
+  const allMeta  = await idbAll(S_META);
+  const metaToDel = new Set();
+  const fileToDel = new Set();
+  for(const item of itemList){
+    if(item.type==='folder'){
+      for(const m of allMeta){
+        if(m.fullPath===item.fullPath||m.fullPath.startsWith(item.fullPath+'/')){
+          metaToDel.add(m.fullPath);
+          if(m.type==='file')fileToDel.add(m.fullPath);
+        }
+      }
+    } else {
+      metaToDel.add(item.fullPath);
+      fileToDel.add(item.fullPath);
+    }
+  }
+  for(const fp of metaToDel) await idbDel(S_META,fp);
+  for(const fp of fileToDel) await idbDel(S_FILES,fp);
+}
+
+async function copyTree(oldRoot, newRoot) {
+  const all=await idbAll(S_META);
+  const rm=await idbGet(S_META,oldRoot);
+  if(rm&&rm.type==='folder'){
+    const p=newRoot.includes('/')?newRoot.split('/').slice(0,-1).join('/'):'';
+    await idbPut(S_META,{...rm,fullPath:newRoot,path:p,modifiedAt:new Date().toISOString()});
+  }
+  for(const m of all){
+    if(!m.fullPath.startsWith(oldRoot+'/'))continue;
+    const rel=m.fullPath.slice(oldRoot.length+1);
+    const nfp=newRoot+'/'+rel;
+    const np=nfp.includes('/')?nfp.split('/').slice(0,-1).join('/'):'';
+    await idbPut(S_META,{...m,fullPath:nfp,path:np,modifiedAt:new Date().toISOString()});
+    if(m.type==='file'){const r=await idbGet(S_FILES,m.fullPath);if(r)await idbPut(S_FILES,{fullPath:nfp,data:r.data});}
+  }
+}
+
+async function resolveDestPath(parent, name, type) {
+  const init=joinPath(parent,name);
+  if(!await idbGet(S_META,init))return init;
+  let base=name,ext='';
+  if(type==='file'){const d=name.lastIndexOf('.');if(d>0){base=name.slice(0,d);ext=name.slice(d);}}
+  for(let n=2;n<1000;n++){const c=joinPath(parent,base+' ('+n+')'+ext);if(!await idbGet(S_META,c))return c;}
+  return joinPath(parent,name+'_'+Date.now());
+}
+
+async function ensureFolder(fp) {
+  if(!fp)return;
+  if(await idbGet(S_META,fp))return;
+  const parts=fp.split('/'); const name=parts.pop(); const par=parts.join('/');
+  await ensureFolder(par);
+  await idbPut(S_META,{fullPath:fp,name,type:'folder',path:par,createdAt:new Date().toISOString(),modifiedAt:new Date().toISOString()});
+}
+
+// =====================================================
+// Navigation
+// =====================================================
+// nav history per tab
+let navHistory    = {};  // tabId -> [paths]
+let navHistoryIdx = {};  // tabId -> index
+
+function navPush(path) {
+  const id = activeTabId;
+  if (!navHistory[id]) { navHistory[id]=[]; navHistoryIdx[id]=-1; }
+  const h=navHistory[id]; const idx=navHistoryIdx[id];
+  // 現在地と同じなら無視
+  if(h[idx]===path)return;
+  navHistory[id]=h.slice(0,idx+1); navHistory[id].push(path);
+  navHistoryIdx[id]=navHistory[id].length-1;
+}
+
+function navTo(path) {
+  isSearchMode=false;
+  document.getElementById('searchInput').value='';
+  document.getElementById('srHdr').style.display='none';
+  currentPath=path; focusedIndex=-1;
+  exitSelect(); navPush(path); saveSession(); loadFiles();
+}
+
+function navBack() {
+  const id=activeTabId; const h=navHistory[id]; let idx=navHistoryIdx[id]||0;
+  if(idx>0){ navHistoryIdx[id]=idx-1; currentPath=h[idx-1]; focusedIndex=-1; exitSelect(); saveSession(); loadFiles(); }
+}
+
+function navForward() {
+  const id=activeTabId; const h=navHistory[id]||[]; let idx=navHistoryIdx[id]||0;
+  if(idx<h.length-1){ navHistoryIdx[id]=idx+1; currentPath=h[idx+1]; focusedIndex=-1; exitSelect(); saveSession(); loadFiles(); }
+}
+
+function renderBreadcrumb() {
+  const el    = document.getElementById('breadcrumb');
+  const crBtn = document.getElementById('clearRootBtn');
+  const emBtn = document.getElementById('emptyTrashBtn');
+  const nfBtn = document.getElementById('newFolderBtn');
+  const upBtn = document.getElementById('uploadBtn');
+
+  const tabRoot_ = tabRoot(activeTabId);
+  const inTrash  = activeTabId === TAB_TRASH;
+
+  // build crumbs
+  let html = `<span class="bc-item" onclick="navTo('${escA(tabRoot_)}')">${tabs.find(t=>t.id===activeTabId)?.icon||'📂'} ${esc(tabs.find(t=>t.id===activeTabId)?.name||activeTabId)}</span>`;
+  if (currentPath !== tabRoot_) {
+    const rel = currentPath.slice(tabRoot_.length+1);
+    rel.split('/').forEach((part,i,arr)=>{
+      const p = tabRoot_+'/'+arr.slice(0,i+1).join('/');
+      html += '<span class="bc-sep">›</span>';
+      html += i===arr.length-1
+        ? '<span class="bc-cur">'+esc(part)+'</span>'
+        : `<span class="bc-item" onclick="navTo('${escA(p)}')">` +esc(part)+'</span>';
+    });
+  }
+  el.innerHTML = html;
+
+  // toolbar control
+  if (inTrash) {
+    nfBtn.style.display='none'; upBtn.style.display='none';
+    crBtn.style.display='none';
+    emBtn.style.display = currentPath===TAB_TRASH?'':'none';
+  } else {
+    nfBtn.style.display=''; upBtn.style.display='';
+    crBtn.style.display = currentPath===tabRoot_?'':'none';
+    emBtn.style.display='none';
+  }
+  updatePasteBtn();
+}
+
+async function loadFiles() {
+  document.getElementById('loadingEl').style.display='';
+  document.getElementById('fileList').style.display='none';
+  document.getElementById('emptyState').style.display='none';
+  renderBreadcrumb();
+  try {
+    allFiles=await listChildren(currentPath);
+    filteredFiles=allFiles;
+    renderFiles(filteredFiles);
+    updateStorage();
+  } catch(e){showToast('読み込みエラー: '+e.message,'error');}
+  document.getElementById('loadingEl').style.display='none';
+}
+
+// =====================================================
+// Search  (全タブ対象、ゴミ箱は除外、ファイル+フォルダ両方)
+// =====================================================
+async function onSearch() {
+  const q=document.getElementById('searchInput').value.trim().toLowerCase();
+  const hdr=document.getElementById('srHdr');
+  if(!q){
+    isSearchMode=false; hdr.style.display='none';
+    filteredFiles=allFiles; renderFiles(filteredFiles); return;
+  }
+  isSearchMode=true;
+  const all=await idbAll(S_META);
+  // ゴミ箱を除外、ファイルとフォルダ両方を検索、名前に一致
+  const res=all.filter(m=>!isTrash(m.fullPath)&&m.name.toLowerCase().includes(q))
+    .sort((a,b)=>{
+      // フォルダを先に、その後更新日時の新しい順
+      if(a.type!==b.type)return a.type==='folder'?-1:1;
+      return (b.modifiedAt||'').localeCompare(a.modifiedAt||'');
+    });
+  hdr.style.display=''; hdr.textContent=`🔍「${q}」の検索結果: ${res.length}件（全タブ対象）`;
+  filteredFiles=res; renderFiles(filteredFiles,true);
+}
+
+async function updateStorage() {
+  // 現在フォルダ内のファイル・フォルダ数（ゴミ箱タブも含めてカウント）
+  let sz=0, fc=0, dc=0;
+  for(const m of filteredFiles){
+    if(m.type==='file'){sz+=m.size||0;fc++;}
+    else if(m.type==='folder') dc++;
+  }
+  let txt='';
+  if(!filteredFiles.length){txt='（空）';}
+  else{
+    const parts=[];
+    if(fc)parts.push(fc+'個のファイル');
+    if(dc)parts.push(dc+'個のフォルダ');
+    if(!parts.length)parts.push('0件');
+    txt=parts.join('・')+(sz&&!isTrash(currentPath)?'・'+fmtSz(sz):'');
+  }
+  document.getElementById('storageInfo').textContent=isSearchMode?'':'合計: '+txt;
+}
+
+// =====================================================
+// Render files
+// =====================================================
+function renderFiles(files, searchMode=false) {
+  const list=document.getElementById('fileList');
+  const empty=document.getElementById('emptyState');
+  if(!files.length){list.style.display='none';empty.style.display='';return;}
+  list.style.display='';empty.style.display='none';
+  list.className='file-list'+(isSelect?' select-mode':'');
+  const inTr=!searchMode&&isTrash(currentPath);
+  list.innerHTML=files.map((item,idx)=>{
+    const isSel=selItems.has(item.fullPath);
+    const isFoc=idx===focusedIndex;
+    let meta=item.type==='folder'
+      ?(item.folderCount>0?item.folderCount+'個のファイル'+(item.folderSize>0?'・'+fmtSz(item.folderSize):''):'空のフォルダ')
+      :(fmtSz(item.size)||'')+(item.modifiedAt?'・'+new Date(item.modifiedAt).toLocaleDateString('ja-JP'):'');
+    if(searchMode&&item.path)meta=(meta?meta+' · ':'')+'📂 '+item.path;
+    const showMore=true;
+    return `<div class="file-item${isSel?' selected':''}${isFoc?' focused':''}" tabindex="0" data-path="${escA(item.fullPath)}" data-type="${item.type}" data-idx="${idx}">
+      <div class="chk"></div>
+      <div class="fi-icon">${emoji(item)}</div>
+      <div class="fi-info">
+        <div class="fi-name">${esc(item.name)}</div>
+        <div class="fi-meta">${esc(meta)}</div>
+      </div>
+      ${showMore?`<button class="more-btn" onclick="handleMore(event,'${escA(item.fullPath)}','${item.type}')">⋮</button>`:''}
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('.file-item').forEach(el=>{
+    const path=el.dataset.path, type=el.dataset.type, idx=parseInt(el.dataset.idx);
+    // left click
+    el.addEventListener('click',e=>{
+      if(e.target.closest('.more-btn'))return;
+      if(e.shiftKey){if(!isSelect)enterSelect();rangeSelect(idx);return;}
+      if(e.ctrlKey||e.metaKey){enterSelect();toggleSel(path);return;}
+      if(isSelect){toggleSel(path);return;}
+      if(type==='folder'){
+        // 検索モード時はそのフォルダが属するタブを特定してから移動
+        if(isSearchMode){
+          const tab=tabs.find(t=>path===t.id||path.startsWith(t.id+'/'));
+          if(tab&&tab.id!==activeTabId){
+            activeTabId=tab.id;
+            document.getElementById('homeScreen').classList.remove('show');
+            document.getElementById('contentArea').classList.add('show');
+            document.getElementById('toolbar').style.display='';
+            renderTabs();renderNav();
+          }
+        }
+        navTo(path);
+      }
+    });
+    // 右クリック: コンテキストメニューは無効（⋮ボタンのみ使用）
+    el.addEventListener('contextmenu',e=>{ e.preventDefault(); });
+    // 長押し: 選択モードのみ（コンテキストメニューは開かない）
+    el.addEventListener('touchstart',e=>{
+      if(e.target.closest('.more-btn'))return;
+      lpt=setTimeout(()=>{lpt=null;if(navigator.vibrate)navigator.vibrate(40);enterSelect();toggleSel(path);},750);
+    },{passive:true});
+    el.addEventListener('touchend',()=>{if(lpt){clearTimeout(lpt);lpt=null;}});
+    el.addEventListener('touchmove',()=>{if(lpt){clearTimeout(lpt);lpt=null;}});
+    el.addEventListener('focus',()=>{focusedIndex=idx;updateFocusVis();});
+  });
+}
+
+function updateFocusVis() {
+  document.querySelectorAll('.file-item').forEach((el,i)=>el.classList.toggle('focused',i===focusedIndex));
+}
+
+// =====================================================
+// Select
+// =====================================================
+function enterSelect() {
+  isSelect=true;
+  const inTr=isTrash(currentPath);
+  document.getElementById('batchActions').classList.add('show');
+  document.getElementById('batchCopyBtn').style.display=inTr?'none':'';
+  document.getElementById('batchCutBtn').style.display=inTr?'none':'';
+  document.getElementById('batchRestoreBtn').style.display=inTr?'':'none';
+  document.getElementById('batchDelBtn').textContent=inTr?'🗑️ 完全削除':'🗑️ 削除';
+  renderFiles(filteredFiles);
+}
+function exitSelect() {
+  isSelect=false; selItems.clear();
+  document.getElementById('batchActions').classList.remove('show');
+  updateSelCount(); if(filteredFiles.length)renderFiles(filteredFiles);
+}
+function toggleSel(path){selItems.has(path)?selItems.delete(path):selItems.add(path);updateSelCount();renderFiles(filteredFiles);}
+function updateSelCount(){document.getElementById('selCount').textContent=selItems.size+'個選択中';}
+function selectAll(){filteredFiles.forEach(f=>selItems.add(f.fullPath));updateSelCount();renderFiles(filteredFiles);}
+
+let lastSelIdx=-1;
+function rangeSelect(to){
+  const from=lastSelIdx>=0?lastSelIdx:to;
+  const [lo,hi]=[Math.min(from,to),Math.max(from,to)];
+  for(let i=lo;i<=hi;i++)if(filteredFiles[i])selItems.add(filteredFiles[i].fullPath);
+  lastSelIdx=to; updateSelCount(); renderFiles(filteredFiles);
+}
+
+// =====================================================
+// Context menu
+// =====================================================
+function handleMore(e,path,type){
+  e.stopPropagation();e.preventDefault();
+  ctxItem=allFiles.find(f=>f.fullPath===path)||filteredFiles.find(f=>f.fullPath===path)||{fullPath:path,type,name:path.split('/').pop()};
+  showCtxMenu(e);
+}
+
+function showCtxMenu(e) {
+  const menu=document.getElementById('ctxMenu');
+  const item=ctxItem;
+  const isZip=item.name&&item.name.toLowerCase().endsWith('.zip');
+  const isDir=item.type==='folder';
+  const inTr=isTrash(item.fullPath);
+  let html='';
+  if(inTr){
+    html+=`<div class="ctx-item success" onclick="restoreItem()"><span class="mi">♻️</span>復元（元の場所へ）</div>`;
+    html+=`<hr class="ctx-sep">`;
+    html+=`<div class="ctx-item danger" onclick="permDelete()"><span class="mi">🗑️</span>完全削除</div>`;
+  } else {
+    if(!isDir) html+=`<div class="ctx-item" onclick="dlFile()"><span class="mi">⬇️</span>ダウンロード</div>`;
+    else html+=`<div class="ctx-item" onclick="dlFolderZip()"><span class="mi">🗜️</span>ZIPでダウンロード</div>`;
+    html+=`<div class="ctx-item" onclick="showRenameModal()"><span class="mi">✏️</span>名前を変更</div>`;
+    html+=`<hr class="ctx-sep">`;
+    html+=`<div class="ctx-item" onclick="ctxCopy()"><span class="mi">📋</span>コピー</div>`;
+    html+=`<div class="ctx-item" onclick="ctxCut()"><span class="mi">✂️</span>切り取り</div>`;
+    if(!isDir){html+=`<hr class="ctx-sep">`;html+=`<div class="ctx-item" onclick="zipItem()"><span class="mi">🗜️</span>ZIP圧縮</div>`;}
+    if(isZip) html+=`<div class="ctx-item" onclick="unzipItem()"><span class="mi">📂</span>ZIP解凍</div>`;
+    if(isDir){html+=`<hr class="ctx-sep">`;html+=`<div class="ctx-item" onclick="clearFolder()"><span class="mi">🧹</span>フォルダ内を空にする</div>`;}
+    html+=`<hr class="ctx-sep">`;
+    html+=`<div class="ctx-item danger" onclick="moveToTrash()"><span class="mi">🗑️</span>削除（ゴミ箱へ）</div>`;
+  }
+  menu.innerHTML=html; menu.classList.add('show');
+  let x=e.clientX||200, y=e.clientY||200;
+  setTimeout(()=>{
+    const mw=menu.offsetWidth||210,mh=menu.offsetHeight||280;
+    menu.style.left=Math.min(x,window.innerWidth-mw-8)+'px';
+    menu.style.top=Math.min(y,window.innerHeight-mh-8)+'px';
+  },0);
+  setTimeout(()=>document.addEventListener('click',closeCtxOuter,{once:true}),0);
+}
+function closeCtxOuter(e){if(!document.getElementById('ctxMenu').contains(e.target))closeCtx();}
+function closeCtx(){document.getElementById('ctxMenu').classList.remove('show');}
+
+async function ctxCopy(){
+  closeCtx();const item=ctxItem;
+  if(item.type==='folder')await clipAddFolder(item,'copy');else await clipAddFile(item,'copy');
+  updatePasteBtn();showToast('"'+item.name+'" をコピーしました','success');
+}
+async function ctxCut(){
+  closeCtx();const item=ctxItem;
+  if(item.type==='folder'){await clipAddFolder(item,'cut');await delRecursive(item);}
+  else{await clipAddFile(item,'cut');await idbDel(S_FILES,item.fullPath);await idbDel(S_META,item.fullPath);}
+  updatePasteBtn();showToast('"'+item.name+'" を切り取りました','info');loadFiles();
+}
+
+// =====================================================
+// Paste modal
+// =====================================================
+function showPasteModal(){
+  clipSel=new Set(clipboard.map(c=>c.id));
+  document.getElementById('pasteDest').textContent=currentPath||'ルート';
+  renderClipList();
+  document.getElementById('pasteOverlay').classList.add('show');
+}
+function closePasteModal(){document.getElementById('pasteOverlay').classList.remove('show');}
+
+function renderClipList(){
+  const el=document.getElementById('clipList');
+  if(!clipboard.length){el.innerHTML='';return;}
+  el.innerHTML=clipboard.map(c=>{
+    const sel=clipSel.has(c.id);
+    const opLbl=c.op==='cut'?'✂️ 切り取り':'📋 コピー';
+    return `<div class="clip-item${sel?' sel':''}" onclick="toggleClipSel('${escA(c.id)}')">
+      <div class="ci-icon">${emoji(c)}</div>
+      <div class="ci-info"><div class="ci-name">${esc(c.name)}</div>
+      <div class="ci-type${c.op==='cut'?' cut':''}">${esc(opLbl)}</div></div>
+      <button class="ci-rm" onclick="removeClip(event,'${escA(c.id)}')">✕</button>
+    </div>`;
+  }).join('');
+}
+function toggleClipSel(id){clipSel.has(id)?clipSel.delete(id):clipSel.add(id);renderClipList();}
+function removeClip(e,id){
+  e.stopPropagation();clipboard=clipboard.filter(c=>c.id!==id);clipSel.delete(id);
+  renderClipList();updatePasteBtn();if(!clipboard.length)closePasteModal();
+}
+
+async function executePaste(){
+  if(!clipSel.size){showToast('ペーストするアイテムを選択してください','error');return;}
+  const targets=clipboard.filter(c=>clipSel.has(c.id));
+  closePasteModal();
+  let ok=0;
+  showUpProg(0,'0 / '+targets.length,'📋 ペースト中...');
+  for(const item of targets){
+    try{
+      const dp=await resolveDestPath(currentPath,item.name,item.type);
+      const dn=dp.split('/').pop();
+      if(item.type==='folder'){
+        await idbPut(S_META,{...item.meta,fullPath:dp,name:dn,path:currentPath,modifiedAt:new Date().toISOString()});
+        const or=item.meta.fullPath;
+        for(const ch of(item.children||[])){
+          const rel=ch.meta.fullPath.slice(or.length+1);
+          const nfp=dp+'/'+rel;
+          const np=nfp.includes('/')?nfp.split('/').slice(0,-1).join('/'):'';
+          await idbPut(S_META,{...ch.meta,fullPath:nfp,path:np,modifiedAt:new Date().toISOString()});
+          if(ch.meta.type==='file'&&ch.data!==null)await idbPut(S_FILES,{fullPath:nfp,data:ch.data});
+        }
+      } else {
+        if(item.data===null){showToast('"'+item.name+'" のデータがありません','error');continue;}
+        await idbPut(S_FILES,{fullPath:dp,data:item.data});
+        await idbPut(S_META,{...item.meta,fullPath:dp,name:dn,path:currentPath,modifiedAt:new Date().toISOString()});
+      }
+      ok++;
+      showUpProg(Math.round(ok/targets.length*100),ok+' / '+targets.length,'📋 ペースト中...');
+    }catch(e){showToast('"'+item.name+'" ペースト失敗: '+e.message,'error');}
+  }
+  // cut/copyともにペースト後もクリップボードを保持（繰り返しペースト可能）
+  updatePasteBtn();clipSel.clear();
+  hideUpProg();
+  loadFiles();
+  if(ok)showToast(ok+'個ペーストしました','success');
+}
+
+// =====================================================
+// Trash
+// =====================================================
+async function moveToTrash(item){
+  closeCtx();
+  if(!item)item=ctxItem;if(!item)return;
+  const dp=await resolveDestPath(TAB_TRASH,item.name,item.type);
+  const dn=dp.split('/').pop();
+  if(item.type==='folder'){
+    await copyTree(item.fullPath,dp);
+    const d=await idbGet(S_META,dp);
+    if(d)await idbPut(S_META,{...d,name:dn,path:TAB_TRASH,originalPath:item.path,modifiedAt:new Date().toISOString()});
+    await delRecursive(item);
+  } else {
+    const r=await idbGet(S_FILES,item.fullPath);
+    const m=await idbGet(S_META,item.fullPath);
+    if(r)await idbPut(S_FILES,{fullPath:dp,data:r.data});
+    await idbPut(S_META,{...(m||{}),fullPath:dp,name:dn,path:TAB_TRASH,originalPath:item.path,modifiedAt:new Date().toISOString()});
+    await idbDel(S_FILES,item.fullPath);await idbDel(S_META,item.fullPath);
+  }
+  showToast('"'+item.name+'" をゴミ箱に移動しました','info');loadFiles();
+}
+
+async function restoreItem(item){
+  closeCtx();
+  if(!item)item=ctxItem;if(!item)return;
+  await _restoreOne(item);
+  showToast('"'+item.name+'" を復元しました','success');loadFiles();
+}
+
+// 内部復元処理（ループから呼べるよう分離）
+async function _restoreOne(item){
+  const orig=item.originalPath!==undefined?item.originalPath:'';
+  const dp=await resolveDestPath(orig,item.name,item.type);
+  const dn=dp.split('/').pop();
+  if(item.type==='folder'){
+    await copyTree(item.fullPath,dp);
+    const d=await idbGet(S_META,dp);
+    if(d)await idbPut(S_META,{...d,path:orig,name:dn,originalPath:undefined,modifiedAt:new Date().toISOString()});
+    await delRecursive(item);
+  } else {
+    const r=await idbGet(S_FILES,item.fullPath);
+    const m=await idbGet(S_META,item.fullPath);
+    if(r)await idbPut(S_FILES,{fullPath:dp,data:r.data});
+    await idbPut(S_META,{...(m||{}),fullPath:dp,name:dn,path:orig,originalPath:undefined,modifiedAt:new Date().toISOString()});
+    await idbDel(S_FILES,item.fullPath);await idbDel(S_META,item.fullPath);
+  }
+}
+
+function permDelete(item){
+  closeCtx();
+  if(!item)item=ctxItem;if(!item)return;
+  showConfirm('完全削除の確認','完全に削除しますか？\n(完全に削除したら復元できません。)',async()=>{
+    await delRecursive(item);showToast('"'+item.name+'" を完全削除しました','success');loadFiles();
+  },'削除');
+}
+
+function emptyTrash(){
+  showConfirm('ゴミ箱を空にする','ゴミ箱内のすべてのファイル・フォルダを完全に削除しますか？\n(この操作は取り消せません。)',async()=>{
+    const all=await idbAll(S_META);
+    for(const m of all){
+      if(m.fullPath!==TAB_TRASH&&(m.path===TAB_TRASH||m.path.startsWith(TAB_TRASH+'/')||m.fullPath.startsWith(TAB_TRASH+'/'))){
+        await idbDel(S_META,m.fullPath);if(m.type==='file')await idbDel(S_FILES,m.fullPath);
+      }
+    }
+    showToast('ゴミ箱を空にしました','success');loadFiles();
+  },'削除');
+}
+
+function deleteBatch(){
+  const inTr=isTrash(currentPath);
+  const items=filteredFiles.filter(f=>selItems.has(f.fullPath));
+  if(inTr){
+    showConfirm('一括完全削除',items.length+'個を完全に削除しますか？（復元できません）',async()=>{
+      showUpProg(0,'削除中...','🗑️ 一括削除中...');
+      await delBulk(items);
+      hideUpProg();
+      showToast(items.length+'個を完全削除しました','success');exitSelect();loadFiles();
+    },'削除');
+  } else {
+    // ゴミ箱へ一括移動
+    showConfirm('一括削除',items.length+'個をゴミ箱に移動しますか？',async()=>{
+      showUpProg(0,'0 / '+items.length,'🗑️ ゴミ箱に移動中...');
+      let done=0;
+      for(const it of items){
+        try{await moveToTrashSilent(it);}catch(e){showToast('"'+it.name+'" 削除失敗','error');}
+        done++;showUpProg(Math.round(done/items.length*100),done+' / '+items.length,'🗑️ ゴミ箱に移動中...');
+      }
+      hideUpProg();showToast(items.length+'個をゴミ箱に移動しました','info');exitSelect();loadFiles();
+    },'削除');
+  }
+}
+
+// トーストなし・loadFilesなしのゴミ箱移動（バッチ用）
+async function moveToTrashSilent(item){
+  const dp=await resolveDestPath(TAB_TRASH,item.name,item.type);
+  const dn=dp.split('/').pop();
+  if(item.type==='folder'){
+    await copyTree(item.fullPath,dp);
+    const d=await idbGet(S_META,dp);
+    if(d)await idbPut(S_META,{...d,name:dn,path:TAB_TRASH,originalPath:item.path,modifiedAt:new Date().toISOString()});
+    await delRecursive(item);
+  } else {
+    const r=await idbGet(S_FILES,item.fullPath);
+    const m=await idbGet(S_META,item.fullPath);
+    if(r)await idbPut(S_FILES,{fullPath:dp,data:r.data});
+    await idbPut(S_META,{...(m||{}),fullPath:dp,name:dn,path:TAB_TRASH,originalPath:item.path,modifiedAt:new Date().toISOString()});
+    await idbDel(S_FILES,item.fullPath);await idbDel(S_META,item.fullPath);
+  }
+}
+
+async function batchRestore(){
+  if(!selItems.size)return;
+  const items=filteredFiles.filter(f=>selItems.has(f.fullPath));
+  let ok=0;
+  for(const it of items){
+    try{await _restoreOne(it);ok++;}catch(e){showToast('"'+it.name+'" 復元失敗: '+e.message,'error');}
+  }
+  if(ok)showToast(ok+'個を復元しました','success');
+  exitSelect();loadFiles();
+}
+
+async function clearRootFolder(){
+  showConfirm('タブを空にする',`現在のタブ「${tabs.find(t=>t.id===activeTabId)?.name}」のすべてのファイル・フォルダを削除しますか？`,async()=>{
+    const all=await idbAll(S_META);
+    const allF=await idbAll(S_FILES);
+    const root=tabRoot(activeTabId);
+    for(const m of all)if(m.path===root||m.path.startsWith(root+'/')||m.fullPath.startsWith(root+'/'))await idbDel(S_META,m.fullPath);
+    for(const f of allF)if(f.fullPath.startsWith(root+'/'))await idbDel(S_FILES,f.fullPath);
+    showToast('タブを空にしました','success');loadFiles();
+  });
+}
+
+// =====================================================
+// Upload
+// =====================================================
+function triggerUpload(){
+  if(isTrash(currentPath)){showToast('ゴミ箱へのアップロードはできません','error');return;}
+  document.getElementById('fileInput').click();
+}
+async function handleFileUpload(fileList){
+  if(!fileList||!fileList.length)return;
+  const files=Array.from(fileList);
+  showUpProg(0,'0 / '+files.length,'⬆️ アップロード中...');
+  let done=0;
+  for(const f of files){
+    try{
+      const data=await f.arrayBuffer();
+      const fp=await resolveDestPath(currentPath,f.name,'file');
+      const name=fp.split('/').pop();
+      await idbPut(S_FILES,{fullPath:fp,data});
+      await idbPut(S_META,{fullPath:fp,name,type:'file',path:currentPath,size:f.size,mimeType:f.type||mime(f.name),createdAt:new Date().toISOString(),modifiedAt:new Date().toISOString()});
+      done++;showUpProg(Math.round(done/files.length*100),done+' / '+files.length,'⬆️ アップロード中...');
+    }catch(e){showToast(f.name+' アップロード失敗: '+e.message,'error');}
+  }
+  document.getElementById('fileInput').value='';
+  hideUpProg();showToast(done+'個アップロードしました','success');loadFiles();
+}
+function showUpProg(p,l,title='⬆️ アップロード中...'){
+  const el=document.getElementById('uprog');
+  el.classList.add('show');
+  document.getElementById('pb').style.width=p+'%';
+  document.getElementById('pbLbl').textContent=l;
+  document.getElementById('uprogTitle').textContent=title;
+}
+function hideUpProg(){setTimeout(()=>document.getElementById('uprog').classList.remove('show'),800);}
+
+// =====================================================
+// Modals: New folder / Rename / AddTab
+// =====================================================
+function showNewFolderModal(){
+  modalAction='newFolder';
+  document.getElementById('modalTitle').textContent='📁 新しいフォルダ';
+  document.getElementById('modalInput').value='新しいフォルダ';
+  document.getElementById('extHint').textContent='';
+  document.getElementById('modalOverlay').classList.add('show');
+  setTimeout(()=>{const i=document.getElementById('modalInput');i.focus();i.select();},80);
+}
+function showRenameModal(){
+  closeCtx();const item=ctxItem;
+  modalAction='rename';
+  document.getElementById('modalTitle').textContent='✏️ 名前を変更';
+  document.getElementById('modalInput').value=item.name;
+  document.getElementById('extHint').textContent=item.type==='file'?'拡張子も変更できます':'';
+  document.getElementById('modalOverlay').classList.add('show');
+  setTimeout(()=>{const i=document.getElementById('modalInput');i.focus();const d=item.name.lastIndexOf('.');i.setSelectionRange(0,d>0?d:item.name.length);},80);
+}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('show');}
+
+async function confirmModal(){
+  const val=document.getElementById('modalInput').value.trim();
+  if(!val){showToast('名前を入力してください','error');return;}
+  closeModal();
+
+  if(modalAction==='addTab'){
+    const id='tab_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+    const t={id,name:val,icon:'📂',builtIn:false};
+    tabs.push(t); await saveUserTab(t);
+    renderTabs(); renderNav();
+    openTab(id);
+    showToast('タブ「'+val+'」を作成しました','success');
+    return;
+  }
+  if(modalAction==='renameTab'){
+    await renameUserTab(currentCtxTabId, val);
+    showToast('タブ名を変更しました','success');
+    return;
+  }
+  if(modalAction==='newFolder'){
+    const fp=joinPath(currentPath,val);
+    if(await idbGet(S_META,fp)){showToast('同名のフォルダが存在します','error');return;}
+    await idbPut(S_META,{fullPath:fp,name:val,type:'folder',path:currentPath,createdAt:new Date().toISOString(),modifiedAt:new Date().toISOString()});
+    showToast('フォルダを作成しました','success');loadFiles();
+    return;
+  }
+  if(modalAction==='rename'){
+    const item=ctxItem;
+    const newFP=joinPath(item.path,val);
+    // 同名チェック
+    if(await idbGet(S_META,newFP)){showToast('既にそのファイルは存在しています。','error');return;}
+    if(item.type==='folder'){await renameFolderDB(item,val,newFP);}
+    else{
+      const r=await idbGet(S_FILES,item.fullPath);
+      if(r){await idbPut(S_FILES,{fullPath:newFP,data:r.data});await idbDel(S_FILES,item.fullPath);}
+      const m=await idbGet(S_META,item.fullPath);
+      await idbDel(S_META,item.fullPath);
+      await idbPut(S_META,{...m,fullPath:newFP,name:val,mimeType:mime(val),modifiedAt:new Date().toISOString()});
+    }
+    showToast('名前を変更しました','success');loadFiles();
+  }
+}
+
+async function renameFolderDB(item,nn,nfp){
+  const all=await idbAll(S_META);const oldFP=item.fullPath;
+  for(const m of all){
+    if(!m.fullPath.startsWith(oldFP+'/'))continue;
+    const nc=nfp+m.fullPath.slice(oldFP.length);
+    const np=nc.includes('/')?nc.split('/').slice(0,-1).join('/'):'';
+    await idbDel(S_META,m.fullPath);await idbPut(S_META,{...m,fullPath:nc,path:np});
+    if(m.type==='file'){const r=await idbGet(S_FILES,m.fullPath);if(r){await idbPut(S_FILES,{fullPath:nc,data:r.data});await idbDel(S_FILES,m.fullPath);}}
+  }
+  await idbDel(S_META,oldFP);await idbPut(S_META,{...item,fullPath:nfp,name:nn,modifiedAt:new Date().toISOString()});
+}
+
+// =====================================================
+// Confirm
+// =====================================================
+function showConfirm(title,msg,cb,okLbl='削除'){
+  confirmCb=cb;
+  document.getElementById('confirmTitle').textContent=title;
+  document.getElementById('confirmMsg').textContent=msg;
+  document.getElementById('confirmOk').textContent=okLbl;
+  document.getElementById('confirmOverlay').classList.add('show');
+  document.getElementById('confirmOk').onclick=async()=>{closeConfirm();if(confirmCb)await confirmCb();};
+}
+function closeConfirm(){document.getElementById('confirmOverlay').classList.remove('show');}
+
+// =====================================================
+// File operations
+// =====================================================
+async function dlFile(){
+  closeCtx();
+  try{
+    const r=await idbGet(S_FILES,ctxItem.fullPath);
+    if(!r){showToast('ファイルが見つかりません','error');return;}
+    const blob=new Blob([r.data],{type:ctxItem.mimeType||'application/octet-stream'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=ctxItem.name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }catch(e){showToast('ダウンロードエラー: '+e.message,'error');}
+}
+
+async function dlFolderZip(){
+  closeCtx();showToast('ZIP作成中...','info');
+  try{
+    const all=await idbAll(S_META);const fp=ctxItem.fullPath;const files=[];
+    for(const m of all){
+      if(m.type==='file'&&(m.path===fp||m.path.startsWith(fp+'/'))){
+        const r=await idbGet(S_FILES,m.fullPath);
+        if(r)files.push({name:m.fullPath.substring(fp.length+1),data:new Uint8Array(r.data)});
+      }
+    }
+    if(!files.length){showToast('フォルダが空です','info');return;}
+    const zip=createZip(files);
+    const blob=new Blob([zip],{type:'application/zip'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=ctxItem.name+'.zip';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    showToast('ZIPダウンロード開始','success');
+  }catch(e){showToast('エラー: '+e.message,'error');}
+}
+
+async function zipItem(){
+  closeCtx();showToast('ZIP圧縮中...','info');
+  try{
+    const r=await idbGet(S_FILES,ctxItem.fullPath);
+    if(!r){showToast('ファイルが見つかりません','error');return;}
+    const zip=createZip([{name:ctxItem.name,data:new Uint8Array(r.data)}]);
+    const name=ctxItem.name+'.zip';const fp=joinPath(ctxItem.path,name);
+    await idbPut(S_FILES,{fullPath:fp,data:zip.buffer});
+    await idbPut(S_META,{fullPath:fp,name,type:'file',path:ctxItem.path,size:zip.byteLength,mimeType:'application/zip',createdAt:new Date().toISOString(),modifiedAt:new Date().toISOString()});
+    showToast('ZIP圧縮完了: '+name,'success');loadFiles();
+  }catch(e){showToast('ZIP圧縮エラー: '+e.message,'error');}
+}
+
+async function unzipItem(){
+  closeCtx();showToast('ZIP解凍中...','info');
+  try{
+    const r=await idbGet(S_FILES,ctxItem.fullPath);
+    if(!r){showToast('ファイルが見つかりません','error');return;}
+    const entries=parseZip(new Uint8Array(r.data));
+    const fn=ctxItem.name.replace(/\.zip$/i,'');
+    const dest=joinPath(ctxItem.path,fn);await ensureFolder(dest);
+    let cnt=0;
+    for(const en of entries){
+      if(en.isDir){await ensureFolder(joinPath(dest,en.name.replace(/\/$/,'')));}
+      else{
+        const fp=joinPath(dest,en.name);const par=fp.includes('/')?fp.split('/').slice(0,-1).join('/'):'';
+        if(par&&par!==dest)await ensureFolder(par);
+        const n=en.name.split('/').pop();
+        await idbPut(S_FILES,{fullPath:fp,data:en.data.buffer});
+        await idbPut(S_META,{fullPath:fp,name:n,type:'file',path:par||dest,size:en.data.byteLength,mimeType:mime(n),createdAt:new Date().toISOString(),modifiedAt:new Date().toISOString()});
+        cnt++;
+      }
+    }
+    showToast('ZIP解凍完了: '+cnt+'ファイル','success');loadFiles();
+  }catch(e){showToast('ZIP解凍エラー: '+e.message,'error');}
+}
+
+async function clearFolder(){
+  closeCtx();const item=ctxItem;
+  showConfirm('フォルダを空にする','"'+item.name+'" の中身をすべて削除しますか？',async()=>{
+    const all=await idbAll(S_META);let cnt=0;
+    for(const m of all){
+      if(m.path===item.fullPath||m.path.startsWith(item.fullPath+'/')||m.fullPath.startsWith(item.fullPath+'/')){
+        await idbDel(S_META,m.fullPath);if(m.type==='file')await idbDel(S_FILES,m.fullPath);cnt++;
+      }
+    }
+    showToast(cnt+'個のアイテムを削除しました','success');loadFiles();
+  });
+}
+
+// =====================================================
+// Drag & Drop
+// =====================================================
+const dropOvl=document.getElementById('dropOverlay');
+let dragCnt=0;
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('dragenter',e=>{
+  e.preventDefault();
+  if(isTrash(currentPath)||activeTabId===TAB_TRASH||activeTabId==='')return;
+  dragCnt++;dropOvl.classList.add('show');
+});
+document.addEventListener('dragleave',()=>{dragCnt--;if(dragCnt<=0){dragCnt=0;dropOvl.classList.remove('show');}});
+document.addEventListener('drop',e=>{
+  e.preventDefault();dragCnt=0;dropOvl.classList.remove('show');
+  if(isTrash(currentPath)||activeTabId===TAB_TRASH||activeTabId===''){return;}
+  if(e.dataTransfer.files.length)handleFileUpload(e.dataTransfer.files);
+});
+
+// =====================================================
+// Keyboard shortcuts
+// =====================================================
+document.addEventListener('keydown',async e=>{
+  const tag=document.activeElement?.tagName||'';
+  const inInput=tag==='INPUT'||tag==='TEXTAREA';
+  const CM=e.ctrlKey||e.metaKey;
+
+  // モーダル中
+  if(document.getElementById('modalOverlay').classList.contains('show')){
+    if(e.key==='Enter'){e.preventDefault();confirmModal();}
+    if(e.key==='Escape'){closeModal();}
+    return;
+  }
+  if(document.getElementById('confirmOverlay').classList.contains('show')){
+    if(e.key==='Escape')closeConfirm();return;
+  }
+  if(document.getElementById('pasteOverlay').classList.contains('show')){
+    if(e.key==='Escape')closePasteModal();return;
+  }
+
+  // コンテキストメニュー中
+  const ctxMenuEl=document.getElementById('ctxMenu');
+  if(ctxMenuEl.classList.contains('show')){
+    if(e.key==='Escape'){closeCtx();return;}
+    const items=Array.from(ctxMenuEl.querySelectorAll('.ctx-item'));
+    const fi=items.findIndex(i=>i.classList.contains('kfocus'));
+    if(e.key==='ArrowDown'){e.preventDefault();items.forEach(i=>i.classList.remove('kfocus'));items[(fi+1)%items.length]?.classList.add('kfocus');return;}
+    if(e.key==='ArrowUp'){e.preventDefault();items.forEach(i=>i.classList.remove('kfocus'));items[(fi-1+items.length)%items.length]?.classList.add('kfocus');return;}
+    if(e.key==='Enter'){const kf=ctxMenuEl.querySelector('.ctx-item.kfocus');(kf||items[0])?.click();return;}
+    return;
+  }
+
+  // Ctrl+F: 検索
+  if(CM&&e.key==='f'){e.preventDefault();document.getElementById('searchInput').focus();return;}
+  // Escape
+  if(e.key==='Escape'){
+    if(isSelect)exitSelect();
+    else{closeCtx();closePasteModal();}
+    return;
+  }
+  if(inInput)return;
+
+  // Alt+← 戻る
+  if(e.altKey&&e.key==='ArrowLeft'){e.preventDefault();navBack();return;}
+  // Alt+→ 進む
+  if(e.altKey&&e.key==='ArrowRight'){e.preventDefault();navForward();return;}
+
+  // Ctrl+T: 新規タブ
+  if(CM&&e.key==='t'){e.preventDefault();showAddTabModal();return;}
+
+  // Ctrl+A: 全選択
+  if(CM&&!e.shiftKey&&e.key==='a'){e.preventDefault();if(!isSelect)enterSelect();selectAll();return;}
+  // Ctrl+Shift+A: 解除
+  if(CM&&e.shiftKey&&(e.key==='a'||e.key==='A')){e.preventDefault();exitSelect();return;}
+
+  // Ctrl+C: コピー
+  if(CM&&!e.shiftKey&&e.key==='c'){
+    e.preventDefault();
+    if(isSelect&&selItems.size){batchCopy();return;}
+    if(focusedIndex>=0&&filteredFiles[focusedIndex]){ctxItem=filteredFiles[focusedIndex];ctxCopy();}
+    return;
+  }
+  // Ctrl+V: ペースト
+  if(CM&&e.key==='v'){e.preventDefault();if(clipboard.length)showPasteModal();return;}
+  // Ctrl+Z: Undo（元に戻す）
+  if(CM&&!e.shiftKey&&e.key==='z'){
+    e.preventDefault();
+    if(undoStack.length){
+      const currentSnap = await takeSnapshot();
+      redoStack.push(currentSnap);
+      const snap=undoStack.pop();
+      await applySnapshot(snap);
+      showToast('元に戻しました','info');
+    } else showToast('元に戻す操作がありません','info');
+    return;
+  }
+  // Ctrl+X: 切り取り
+  if(CM&&!e.shiftKey&&e.key==='x'){
+    e.preventDefault();
+    if(isSelect&&selItems.size){batchCut();return;}
+    if(focusedIndex>=0&&filteredFiles[focusedIndex]){ctxItem=filteredFiles[focusedIndex];ctxCut();}
+    return;
+  }
+  // Ctrl+Y: やり直し（ファイルデータ含むスナップショット復元）
+  if(CM&&e.key==='y'){
+    e.preventDefault();
+    if(redoStack.length){
+      const currentSnap = await takeSnapshot();
+      undoStack.push(currentSnap);
+      const snap=redoStack.pop();
+      await applySnapshot(snap);
+      showToast('やり直しました','info');
+    } else showToast('やり直す操作がありません','info');
+    return;
+  }
+  // Ctrl+Shift+N: 新規フォルダ
+  if(CM&&e.shiftKey&&(e.key==='n'||e.key==='N')){
+    e.preventDefault();
+    if(activeTabId&&!isTrash(currentPath))showNewFolderModal();return;
+  }
+  // F2: 名前変更
+  if(e.key==='F2'){
+    e.preventDefault();
+    if(focusedIndex>=0&&filteredFiles[focusedIndex]){ctxItem=filteredFiles[focusedIndex];showRenameModal();}
+    return;
+  }
+  // Delete: ゴミ箱 or 完全削除
+  if(e.key==='Delete'&&!e.shiftKey){
+    e.preventDefault();
+    if(isSelect&&selItems.size){deleteBatch();return;}
+    if(focusedIndex>=0&&filteredFiles[focusedIndex]){
+      ctxItem=filteredFiles[focusedIndex];
+      if(isTrash(currentPath))permDelete();else moveToTrash();
+    }
+    return;
+  }
+  // Shift+Delete: 完全削除
+  if(e.key==='Delete'&&e.shiftKey){
+    e.preventDefault();
+    if(focusedIndex>=0&&filteredFiles[focusedIndex]){ctxItem=filteredFiles[focusedIndex];permDelete();}
+    return;
+  }
+  // ↑↓: カーソル
+  if(e.key==='ArrowDown'){
+    e.preventDefault();
+    const next=Math.min(focusedIndex+1,filteredFiles.length-1);
+    if(e.shiftKey){if(!isSelect)enterSelect();if(filteredFiles[next])selItems.add(filteredFiles[next].fullPath);updateSelCount();}
+    focusedIndex=next;updateFocusVis();
+    document.querySelector(`.file-item[data-idx="${next}"]`)?.scrollIntoView({block:'nearest'});
+    return;
+  }
+  if(e.key==='ArrowUp'){
+    e.preventDefault();
+    const prev=Math.max(focusedIndex-1,0);
+    if(e.shiftKey){if(!isSelect)enterSelect();if(filteredFiles[prev])selItems.add(filteredFiles[prev].fullPath);updateSelCount();}
+    focusedIndex=prev;updateFocusVis();
+    document.querySelector(`.file-item[data-idx="${prev}"]`)?.scrollIntoView({block:'nearest'});
+    return;
+  }
+  // Enter: フォルダ開く
+  if(e.key==='Enter'){
+    if(focusedIndex>=0&&filteredFiles[focusedIndex]&&filteredFiles[focusedIndex].type==='folder')
+      navTo(filteredFiles[focusedIndex].fullPath);
+    return;
+  }
+});
+
+// =====================================================
+// Batch clipboard ops
+// =====================================================
+async function batchCopy(){
+  if(!selItems.size)return;
+  const items=filteredFiles.filter(f=>selItems.has(f.fullPath));
+  const total=items.length;
+  showUpProg(0,'0 / '+total,'📋 コピー中...');
+  let done=0;
+  for(const it of items){
+    try{
+      if(it.type==='folder')await clipAddFolder(it,'copy');
+      else await clipAddFile(it,'copy');
+    }catch(e){showToast('"'+it.name+'" コピー失敗: '+e.message,'error');}
+    done++;
+    showUpProg(Math.round(done/total*100),done+' / '+total,'📋 コピー中...');
+  }
+  hideUpProg();
+  updatePasteBtn();showToast(total+'個をコピーしました','success');exitSelect();
+}
+
+async function batchCut(){
+  if(!selItems.size)return;
+  const items=filteredFiles.filter(f=>selItems.has(f.fullPath));
+  const total=items.length;
+  showUpProg(0,'0 / '+total,'✂️ 切り取り中...');
+  let done=0;
+  for(const it of items){
+    try{
+      if(it.type==='folder'){
+        await clipAddFolder(it,'cut');
+        await delRecursive(it);
+      } else {
+        await clipAddFile(it,'cut');
+        await idbDel(S_FILES,it.fullPath);
+        await idbDel(S_META,it.fullPath);
+      }
+    }catch(e){showToast('"'+it.name+'" 切り取り失敗: '+e.message,'error');}
+    done++;
+    showUpProg(Math.round(done/total*100),done+' / '+total,'✂️ 切り取り中...');
+  }
+  hideUpProg();
+  updatePasteBtn();showToast(total+'個を切り取りました','info');exitSelect();loadFiles();
+}
+
+// =====================================================
+// ZIP create
+// =====================================================
+function crc32(d){
+  const T=crc32._T||(crc32._T=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[i]=c;}return t;})());
+  let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=T[(c^d[i])&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0;
+}
+function createZip(files){
+  const enc=new TextEncoder();const lhs=[],cds=[];let off=0;
+  for(const f of files){
+    const nb=enc.encode(f.name);const d=f.data instanceof Uint8Array?f.data:new Uint8Array(f.data);
+    const crc=crc32(d),sz=d.length;
+    const lh=new Uint8Array(30+nb.length+sz);const lv=new DataView(lh.buffer);
+    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint32(14,crc,true);lv.setUint32(18,sz,true);lv.setUint32(22,sz,true);lv.setUint16(26,nb.length,true);lh.set(nb,30);lh.set(d,30+nb.length);
+    const cd=new Uint8Array(46+nb.length);const cv=new DataView(cd.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint32(16,crc,true);cv.setUint32(20,sz,true);cv.setUint32(24,sz,true);cv.setUint16(28,nb.length,true);cv.setUint32(42,off,true);cd.set(nb,46);
+    lhs.push(lh);cds.push(cd);off+=lh.length;
+  }
+  const cdOff=off,cdSz=cds.reduce((s,c)=>s+c.length,0);
+  const eocd=new Uint8Array(22);const ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,cdSz,true);ev.setUint32(16,cdOff,true);
+  const out=new Uint8Array(off+cdSz+22);let pos=0;
+  for(const h of lhs){out.set(h,pos);pos+=h.length;}for(const c of cds){out.set(c,pos);pos+=c.length;}out.set(eocd,pos);return out;
+}
+function parseZip(data){
+  let eocd=-1;for(let i=data.length-22;i>=0;i--){if(data[i]===0x50&&data[i+1]===0x4b&&data[i+2]===0x05&&data[i+3]===0x06){eocd=i;break;}}
+  if(eocd<0)throw new Error('EOCD not found');
+  const dv=new DataView(data.buffer,data.byteOffset,data.byteLength);
+  const cnt=dv.getUint16(eocd+10,true),cdOff=dv.getUint32(eocd+16,true);
+  let pos=cdOff;const out=[];
+  for(let i=0;i<cnt;i++){
+    if(dv.getUint32(pos,true)!==0x02014b50)break;
+    const meth=dv.getUint16(pos+10,true),cSz=dv.getUint32(pos+20,true),uSz=dv.getUint32(pos+24,true);
+    const fnL=dv.getUint16(pos+28,true),exL=dv.getUint16(pos+30,true),cmL=dv.getUint16(pos+32,true);
+    const lOff=dv.getUint32(pos+42,true);
+    const flgs=dv.getUint16(pos+8,true);
+    const dec=(flgs&0x800)?new TextDecoder('utf-8'):new TextDecoder('shift-jis');
+    const name=dec.decode(data.subarray(pos+46,pos+46+fnL));
+    pos+=46+fnL+exL+cmL;
+    const isDir=name.endsWith('/');
+    const lFn=dv.getUint16(lOff+26,true),lEx=dv.getUint16(lOff+28,true);
+    const dStart=lOff+30+lFn+lEx;const comp=data.subarray(dStart,dStart+cSz);
+    if(!isDir){const raw=meth===8?inflateRaw(comp,uSz):new Uint8Array(comp);out.push({name,data:raw,isDir:false});}
+    else out.push({name,data:new Uint8Array(0),isDir:true});
+  }
+  return out;
+}
+function inflateRaw(input,expSz){
+  let ip=0,bits=0,bb=0;
+  const rb=()=>{if(!bits){bb=input[ip++]||0;bits=8;}const b=bb&1;bb>>=1;bits--;return b;};
+  const rn=n=>{let v=0;for(let i=0;i<n;i++)v|=rb()<<i;return v;};
+  const rev=(v,n)=>{let r=0;for(let i=0;i<n;i++){r=(r<<1)|(v&1);v>>=1;}return r;};
+  function makeHT(lens){const mb=Math.max(0,...lens);if(!mb)return{lk:new Map(),mb:0};const bc=new Array(mb+1).fill(0);for(const l of lens)if(l)bc[l]++;let c=0;const fc=new Array(mb+2).fill(0);for(let b=1;b<=mb;b++)fc[b]=c=(c+bc[b-1])<<1;const nc=fc.slice(),lk=new Map();for(let s=0;s<lens.length;s++){const l=lens[s];if(!l)continue;lk.set((rev(nc[l]++,l)<<5)|l,s);}return{lk,mb};}
+  function rSym(ht){let a=0;for(let l=1;l<=ht.mb;l++){a|=rb()<<(l-1);const s=ht.lk.get((a<<5)|l);if(s!==undefined)return s;}throw new Error('sym');}
+  const fL=(()=>{const l=new Array(288).fill(0);for(let i=0;i<=143;i++)l[i]=8;for(let i=144;i<=255;i++)l[i]=9;for(let i=256;i<=279;i++)l[i]=7;for(let i=280;i<=287;i++)l[i]=8;return makeHT(l);})();
+  const fD=makeHT(new Array(32).fill(5));
+  const LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  const LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  const DE=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  const DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  function blk(lh,dh,oa,op){
+    for(;;){const s=rSym(lh);
+      if(s<256){if(op>=oa.length){const n=new Uint8Array(oa.length*2);n.set(oa);oa=n;}oa[op++]=s;}
+      else if(s===256)break;
+      else{const li=s-257,ln=LB[li]+rn(LE[li]);const ds=rSym(dh),di=DB[ds]+rn(DE[ds]);let cf=op-di;
+        for(let k=0;k<ln;k++){if(op>=oa.length){const n=new Uint8Array(oa.length*2);n.set(oa);oa=n;}oa[op++]=oa[cf++];}}
+    }return[oa,op];
+  }
+  let oa=new Uint8Array(Math.max(expSz>0?expSz+256:0,65536)),op=0;
+  for(;;){const fin=rb(),bt=rn(2);
+    if(bt===0){bits=0;bb=0;const l=input[ip]|(input[ip+1]<<8);ip+=4;if(op+l>oa.length){const n=new Uint8Array(oa.length*2+l);n.set(oa);oa=n;}oa.set(input.subarray(ip,ip+l),op);op+=l;ip+=l;}
+    else if(bt===1)[oa,op]=blk(fL,fD,oa,op);
+    else if(bt===2){const hl=rn(5)+257,hd=rn(5)+1,hc=rn(4)+4;const ord=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];const cl=new Array(19).fill(0);for(let i=0;i<hc;i++)cl[ord[i]]=rn(3);const cht=makeHT(cl);const al=[];while(al.length<hl+hd){const s=rSym(cht);if(s<16)al.push(s);else if(s===16){const r=rn(2)+3;for(let i=0;i<r;i++)al.push(al[al.length-1]||0);}else if(s===17){const r=rn(3)+3;for(let i=0;i<r;i++)al.push(0);}else{const r=rn(7)+11;for(let i=0;i<r;i++)al.push(0);}}[oa,op]=blk(makeHT(al.slice(0,hl)),makeHT(al.slice(hl)),oa,op);}
+    else throw new Error('btype');
+    if(fin)break;
+  }
+  return oa.subarray(0,op);
+}
+
+// =====================================================
+// Session persistence（前回の場所を記録・復元）
+// =====================================================
+async function saveSession(){
+  await idbPut(S_SESS,{key:'state',tabId:activeTabId,path:currentPath});
+}
+
+async function restoreSession(){
+  const s=await idbGet(S_SESS,'state');
+  if(!s||!s.tabId)return false;
+  // 保存されたタブが存在するか確認
+  const tab=tabs.find(t=>t.id===s.tabId);
+  if(!tab)return false;
+  // ホーム状態だった場合
+  if(s.tabId===''){
+    showHome();
+    return true;
+  }
+  // タブを開く
+  activeTabId=s.tabId;
+  // 保存パスがそのタブ配下か確認してから復元
+  currentPath=(s.path&&(s.path===s.tabId||s.path.startsWith(s.tabId+'/')))?s.path:s.tabId;
+  document.getElementById('homeScreen').classList.remove('show');
+  document.getElementById('contentArea').classList.add('show');
+  document.getElementById('toolbar').style.display='';
+  renderTabs();renderNav();
+  loadFiles();
+  return true;
+}
+
+// =====================================================
+// Init
+// =====================================================
+(async()=>{
+  try{
+    await openDB();
+    await loadTabs();
+    renderTabs();
+    renderNav();
+    // 前回のセッションを復元（なければホーム表示）
+    const restored=await restoreSession();
+    if(!restored)showHome();
+  }catch(e){
+    document.getElementById('loadingEl').innerHTML='<p style="color:var(--danger)">IndexedDB エラー: '+e.message+'</p>';
+  }
+})();
+</script>
+</body>
+</html>
