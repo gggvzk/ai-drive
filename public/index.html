@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>AI Drive</title>
+<link rel="icon "type="image/png" href="kkrn_icon_kumo_6-1.png">
+<style>
+:root {
+  --bg: #0f1117;
+  --bg2: #1a1d27;
+  --bg3: #22263a;
+  --border: #2e3247;
+  --accent: #4a9eff;
+  --accent2: #6ab0ff;
+  --text: #e8eaf0;
+  --muted: #8b90a7;
+  --success: #2ecc71;
+  --danger: #e74c3c;
+  --danger2: #c0392b;
+  --warn: #f97316;
+  --r: 10px;
+  --sh: 0 4px 20px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ====== Header ====== */
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100}
+.hamburger{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;font-size:1.2rem;flex-shrink:0;transition:background .15s}
+.hamburger:hover{background:var(--bg3)}
+.logo{font-size:1.15rem;font-weight:700;color:var(--accent);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.search-wrap{flex:1;max-width:420px;position:relative}
+.search-wrap input{width:100%;padding:8px 14px 8px 34px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:.9rem;outline:none;transition:border-color .2s}
+.search-wrap input:focus{border-color:var(--accent)}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.85rem;pointer-events:none}
+
+/* ====== Side nav drawer ====== */
+.nav-drawer{position:fixed;left:0;top:0;bottom:0;width:240px;background:var(--bg2);border-right:1px solid var(--border);z-index:200;transform:translateX(-100%);transition:transform .25s;overflow-y:auto;display:flex;flex-direction:column}
+.nav-drawer.open{transform:translateX(0)}
+.nav-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:199}
+.nav-overlay.show{display:block}
+.nav-header{padding:14px 16px;font-weight:700;color:var(--accent);font-size:1rem;border-bottom:1px solid var(--border)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;font-size:.9rem;transition:background .12s;color:var(--text)}
+.nav-item:hover{background:var(--bg3)}
+.nav-item.active{background:rgba(74,158,255,.12);color:var(--accent)}
+.nav-item .nav-icon{width:22px;text-align:center;flex-shrink:0}
+
+/* ====== Tab bar ====== */
+.tab-bar{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:none;padding:0 8px;gap:2px;min-height:42px}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab{display:flex;align-items:center;gap:6px;padding:8px 14px;cursor:pointer;font-size:.85rem;border-bottom:2px solid transparent;white-space:nowrap;color:var(--muted);transition:color .15s,border-color .15s;user-select:none;position:relative}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab .tab-more{width:20px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:.8rem;color:var(--muted);flex-shrink:0}
+.tab .tab-more:hover{background:var(--bg3);color:var(--text)}
+.tab.tab-dragging{opacity:.4;border:1px dashed var(--accent)}
+.tab-add{display:flex;align-items:center;justify-content:center;padding:8px 10px;cursor:pointer;color:var(--muted);font-size:1.1rem;font-weight:700;flex-shrink:0}
+.tab-add:hover{color:var(--accent)}
+
+/* ====== Toolbar ====== */
+.toolbar{padding:8px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--bg2)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:var(--r);border:none;cursor:pointer;font-size:.83rem;font-weight:500;transition:all .15s;touch-action:manipulation;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
+.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border)}.btn-secondary:hover{background:var(--border)}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{background:var(--danger2)}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{background:#27ae60}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-paste{background:var(--bg3);color:var(--success);border:1px solid var(--success)}.btn-paste:hover{background:rgba(46,204,113,.12)}
+.batch-actions{display:none;align-items:center;gap:8px;flex-wrap:wrap}
+.batch-actions.show{display:flex}
+.sel-count{font-size:.83rem;color:var(--muted)}
+
+/* ====== Breadcrumb ====== */
+.breadcrumb{padding:8px 16px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:.83rem}
+.bc-item{color:var(--accent);cursor:pointer;padding:2px 4px;border-radius:4px}.bc-item:hover{background:var(--bg3)}
+.bc-sep{color:var(--muted);margin:0 2px}
+.bc-cur{color:var(--text)}
+.storage-info{padding:2px 16px 4px;font-size:.73rem;color:var(--muted)}
+
+/* ====== Home screen ====== */
+.home-screen{padding:24px 16px;display:none}
+.home-screen.show{display:block}
+.home-title{font-size:1.1rem;font-weight:700;color:var(--muted);margin-bottom:16px}
+.home-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.home-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px 16px;cursor:pointer;transition:border-color .15s,background .15s,opacity .15s;display:flex;flex-direction:column;gap:8px;user-select:none}
+.home-card.card-dragging{opacity:.4;border:1px dashed var(--accent)}
+.home-card.card-drag-over{border-color:var(--accent2);background:rgba(74,158,255,.12)}
+.nav-item.nav-dragging{opacity:.4;border-left:2px dashed var(--accent)}
+.nav-item.nav-drag-over{background:rgba(74,158,255,.12);border-left:2px solid var(--accent)}
+.home-card:hover{border-color:var(--accent);background:rgba(74,158,255,.06)}
+.home-card .hc-icon{font-size:2rem}
+.home-card .hc-name{font-size:.95rem;font-weight:600}
+.home-card .hc-desc{font-size:.75rem;color:var(--muted)}
+.home-card.add-card{border-style:dashed;align-items:center;justify-content:center;font-size:1.8rem;color:var(--muted);text-align:center}
+.home-card.add-card:hover{color:var(--accent)}
+.home-card.trash-card{border-color:rgba(231,76,60,.3)}
+.home-card.trash-card:hover{border-color:var(--danger);background:rgba(231,76,60,.06)}
+.hc-more{position:absolute;top:8px;right:8px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:1rem;color:var(--muted);cursor:pointer;z-index:1}
+.hc-more:hover{background:var(--bg3);color:var(--text)}
+
+/* ====== File list ====== */
+.content{padding:6px 16px 80px;display:none}
+.content.show{display:block}
+.file-list{display:flex;flex-direction:column;gap:4px}
+.file-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;user-select:none;transition:background .12s,border-color .12s;position:relative;outline:none}
+.file-item:hover,.file-item:focus{background:var(--bg3)}
+.file-item.selected{background:rgba(74,158,255,.12);border-color:rgba(74,158,255,.4)}
+.file-item.selected .chk{background:var(--accent);border-color:var(--accent);opacity:1}
+.file-item.selected .chk::after{display:block}
+.file-item.focused{border-color:var(--accent);box-shadow:0 0 0 2px rgba(74,158,255,.2)}
+.chk{width:20px;height:20px;min-width:20px;border-radius:50%;border:2px solid var(--border);background:var(--bg3);opacity:0;transition:all .15s;position:relative;flex-shrink:0}
+.chk::after{content:'';display:none;position:absolute;top:3px;left:6px;width:5px;height:9px;border:2px solid #fff;border-top:none;border-left:none;transform:rotate(45deg)}
+.select-mode .chk{opacity:1}
+.fi-icon{font-size:1.35rem;width:30px;text-align:center;flex-shrink:0;line-height:1}
+.fi-info{flex:1;min-width:0}
+.fi-name{font-size:.88rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-meta{font-size:.72rem;color:var(--muted);margin-top:2px}
+.more-btn{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--muted);background:transparent;border:none;cursor:pointer;font-size:1.05rem;flex-shrink:0;transition:background .15s}
+.more-btn:hover{background:var(--bg3);color:var(--text)}
+
+/* ====== Loading / Empty ====== */
+.loading{text-align:center;padding:40px}
+.spinner{display:inline-block;width:26px;height:26px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-state .ei{font-size:2.8rem;margin-bottom:14px;display:block}
+
+/* ====== Drop overlay ====== */
+.drop-overlay{display:none;position:fixed;inset:0;background:rgba(74,158,255,.1);border:3px dashed var(--accent);z-index:190;align-items:center;justify-content:center;font-size:1.2rem;color:var(--accent);font-weight:600;gap:12px;pointer-events:none}
+.drop-overlay.show{display:flex}
+
+/* ====== Context menu ====== */
+.ctx-menu{display:none;position:fixed;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:6px 0;min-width:210px;z-index:300;box-shadow:var(--sh);animation:fadeIn .1s}
+.ctx-menu.show{display:block}
+.ctx-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;font-size:.86rem;transition:background .1s;color:var(--text)}
+.ctx-item:hover,.ctx-item.kfocus{background:var(--bg3)}
+.ctx-item.danger{color:var(--danger)}
+.ctx-item.success{color:var(--success)}
+.ctx-item .mi{width:22px;text-align:center;font-size:.95rem;flex-shrink:0}
+.ctx-sep{border:none;border-top:1px solid var(--border);margin:4px 0}
+
+/* ====== Modals ====== */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:400;align-items:center;justify-content:center;padding:20px}
+.overlay.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:24px;width:100%;max-width:440px;box-shadow:var(--sh);animation:slideUp .2s}
+.modal h3{font-size:1rem;margin-bottom:16px}
+.modal input{width:100%;padding:9px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.93rem;outline:none;margin-bottom:8px}
+.modal input:focus{border-color:var(--accent)}
+.ext-hint{font-size:.76rem;color:var(--muted);margin-bottom:14px;min-height:1em}
+.modal-acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.confirm-overlay .modal{max-width:360px}
+.confirm-overlay p{font-size:.88rem;color:var(--muted);margin-bottom:18px;line-height:1.6;white-space:pre-wrap}
+
+/* ====== Paste modal ====== */
+.clip-list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;margin-bottom:14px}
+.clip-item{display:flex;align-items:center;gap:10px;padding:7px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .1s}
+.clip-item.sel{background:rgba(74,158,255,.1);border-color:var(--accent)}
+.ci-icon{font-size:1.15rem;flex-shrink:0}
+.ci-info{flex:1;min-width:0}
+.ci-name{font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-type{font-size:.7rem;color:var(--muted)}
+.ci-type.cut{color:var(--warn)}
+.ci-rm{background:none;border:none;cursor:pointer;color:var(--muted);font-size:.95rem;padding:2px 4px;border-radius:4px;flex-shrink:0}
+.ci-rm:hover{color:var(--danger)}
+.clip-sel-all{font-size:.8rem;color:var(--accent);cursor:pointer;margin-bottom:8px;display:inline-block}
+.clip-sel-all:hover{text-decoration:underline}
+
+/* ====== Toast ====== */
+.toast-wrap{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none;width:90%;max-width:350px}
+.toast{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:11px 15px;font-size:.86rem;display:flex;align-items:center;gap:9px;animation:slideUp .25s,fadeOut .4s 2.6s forwards;box-shadow:var(--sh)}
+.toast.success{border-left:3px solid var(--success)}
+.toast.error{border-left:3px solid var(--danger)}
+.toast.info{border-left:3px solid var(--accent)}
+
+/* ====== Upload progress ====== */
+.uprog{display:none;position:fixed;bottom:68px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:13px 17px;width:90%;max-width:330px;z-index:500;box-shadow:var(--sh)}
+.uprog.show{display:block}
+.uprog-title{font-size:.83rem;margin-bottom:7px;color:var(--muted)}
+.pb-wrap{background:var(--bg3);border-radius:4px;overflow:hidden;height:5px}
+.pb{height:100%;background:var(--accent);transition:width .2s;border-radius:4px}
+.pb-lbl{font-size:.76rem;color:var(--muted);margin-top:5px}
+
+/* ====== Search result header ====== */
+.sr-hdr{padding:6px 16px 2px;font-size:.78rem;color:var(--muted);font-weight:600}
+
+@keyframes fadeIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+
+/* ====== Login screen ====== */
+.login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:500;flex-direction:column;gap:22px;padding:24px;text-align:center}
+.login-screen .ls-logo{font-size:2.2rem;font-weight:800;color:var(--accent);display:flex;align-items:center;gap:10px}
+.login-screen .ls-desc{color:var(--muted);font-size:.9rem;max-width:340px;line-height:1.6}
+.btn-github{display:inline-flex;align-items:center;gap:10px;padding:12px 26px;border-radius:24px;background:#24292f;color:#fff;font-size:.95rem;font-weight:600;border:none;cursor:pointer;transition:background .15s}
+.btn-github:hover{background:#3a3f46}
+.btn-github svg{width:20px;height:20px;fill:currentColor}
+.login-loading{color:var(--muted);font-size:.85rem}
+.user-badge{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0}
+.user-badge img{width:26px;height:26px;border-radius:50%}
+.user-badge .ub-name{font-size:.8rem;color:var(--muted);white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.user-badge .ub-logout{font-size:.75rem;color:var(--muted);cursor:pointer;padding:4px 8px;border-radius:6px;border:1px solid var(--border);white-space:nowrap}
+.user-badge .ub-logout:hover{background:var(--bg3);color:var(--text)}
+</style>
+</head>
+<body>
+
+<!-- ===== Login screen ===== -->
+<div class="login-screen" id="loginScreen" style="display:none">
+  <div class="ls-logo">☁️ AI Drive</div>
+  <div class="ls-desc">GitHubアカウントでログインすると、クラウド上のあなた専用のドライブ（MySQL + Cloudflare R2）にアクセスできます。</div>
+  <button class="btn-github" onclick="loginWithGithub()">
+    <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path></svg>
+    GitHubでログイン
+  </button>
+  <div class="login-loading" id="loginLoading" style="display:none">読み込み中...</div>
+</div>
+
+<!-- ===== Header ===== -->
+<header>
+  <div class="hamburger" id="hamburger" onclick="toggleNav()" title="メニュー">≡</div>
+  <div class="logo">☁️ AI Drive</div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="全タブから検索... (Ctrl+F)" oninput="onSearch()">
+  </div>
+  <div class="user-badge" id="userBadge" style="display:none">
+    <img id="ubAvatar" src="" alt="">
+    <span class="ub-name" id="ubName"></span>
+    <span class="ub-logout" onclick="logout()">ログアウト</span>
+  </div>
+</header>
+
+<!-- ===== Side nav drawer ===== -->
+<div class="nav-overlay" id="navOverlay" onclick="closeNav()"></div>
+<div class="nav-drawer" id="navDrawer">
+  <div class="nav-header">☁️ AI Drive</div>
+  <div id="navItems"></div>
+</div>
+
+<!-- ===== Tab bar ===== -->
+<div class="tab-bar" id="tabBar">
+  <!-- tabs injected by JS -->
+</div>
+
+<!-- ===== Toolbar ===== -->
+<div class="toolbar" id="toolbar">
+  <button class="btn btn-primary"   id="newFolderBtn" onclick="showNewFolderModal()">📁+ 新しいフォルダ</button>
+  <button class="btn btn-secondary" id="uploadBtn" onclick="triggerUpload()">⬆️ アップロード</button>
+  <input type="file" id="fileInput" multiple style="display:none" onchange="handleFileUpload(this.files)">
+  <button class="btn btn-paste"     id="pasteBtn" onclick="showPasteModal()" style="display:none">📋 ペースト <span id="pasteBadge"></span></button>
+  <button class="btn btn-ghost"     id="clearRootBtn" onclick="clearRootFolder()" style="display:none">🗑️ このタブを空にする</button>
+  <button class="btn btn-danger"    id="emptyTrashBtn" onclick="emptyTrash()" style="display:none">🗑️ ゴミ箱を空にする</button>
+  <div class="batch-actions" id="batchActions">
+    <span class="sel-count" id="selCount"></span>
+    <button class="btn btn-secondary" onclick="selectAll()">☑️ 全て選択</button>
+    <button class="btn btn-secondary" id="batchCopyBtn" onclick="batchCopy()">📋 コピー</button>
+    <button class="btn btn-secondary" id="batchCutBtn"  onclick="batchCut()">✂️ 切り取り</button>
+    <button class="btn btn-success"   id="batchRestoreBtn" onclick="batchRestore()" style="display:none">♻️ 復元</button>
+    <button class="btn btn-danger"    id="batchDelBtn"  onclick="deleteBatch()">🗑️ 削除</button>
+    <button class="btn btn-ghost"     onclick="exitSelect()">✕ 解除</button>
+  </div>
+</div>
+
+<!-- ===== Breadcrumb ===== -->
+<div class="breadcrumb" id="breadcrumb"></div>
+<div class="storage-info" id="storageInfo"></div>
+
+<!-- ===== Home screen ===== -->
+<div class="home-screen" id="homeScreen">
+  <div class="home-title">タブを選択</div>
+  <div class="home-cards" id="homeCards"></div>
+</div>
+
+<!-- ===== Content area ===== -->
+<div class="content" id="contentArea">
+  <div id="srHdr" class="sr-hdr" style="display:none"></div>
+  <div class="loading" id="loadingEl"><div class="spinner"></div></div>
+  <div class="file-list" id="fileList" style="display:none"></div>
+  <div class="empty-state" id="emptyState" style="display:none">
+    <span class="ei">☁️</span>
+    <p>ファイルをドラッグ&amp;ドロップ<br>またはアップロードボタンで追加</p>
+  </div>
+</div>
+
+<!-- Drop overlay -->
+<div class="drop-overlay" id="dropOverlay">☁️ ここにドロップ</div>
+
+<!-- Context menu -->
+<div class="ctx-menu" id="ctxMenu"></div>
+
+<!-- Modal: New folder / Rename -->
+<div class="overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <input type="text" id="modalInput" autocomplete="off" spellcheck="false">
+    <div class="ext-hint" id="extHint"></div>
+    <div class="modal-acts">
+      <button class="btn btn-ghost"   onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="confirmModal()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Paste -->
+<div class="overlay" id="pasteOverlay">
+  <div class="modal">
+    <h3>📋 クリップボード — ペースト先: <span id="pasteDest" style="color:var(--accent);font-weight:600"></span></h3>
+    <span class="clip-sel-all" onclick="clipSelAll()">すべて選択 / 解除</span>
+    <div class="clip-list" id="clipList"></div>
+    <div class="modal-acts">
+      <button class="btn btn-ghost"   onclick="closePasteModal()">キャンセル</button>
+      <button class="btn btn-danger"  onclick="clearClipboard()">🗑️ リストを空にする</button>
+      <button class="btn btn-primary" onclick="executePaste()">📋 ペースト実行</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm dialog -->
+<div class="overlay confirm-overlay" id="confirmOverlay">
+  <div class="modal">
+    <h3 id="confirmTitle"></h3>
+    <p id="confirmMsg"></p>
+    <div class="modal-acts">
+      <button class="btn btn-ghost"  onclick="closeConfirm()">キャンセル</button>
+      <button class="btn btn-danger" id="confirmOk">削除</button>
+    </div>
+  </div>
+</div>
+
+<!-- Upload progress -->
+<div class="uprog" id="uprog">
+  <div class="uprog-title" id="uprogTitle">⬆️ アップロード中...</div>
+  <div class="pb-wrap"><div class="pb" id="pb"></div></div>
+  <div class="pb-lbl" id="pbLbl"></div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="app.js?v=2"></script>
+</body>
+</html>
